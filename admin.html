@@ -1,0 +1,500 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HM STORE - Painel Admin</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ padding:20px;
+ background:#080d20;
+ color:white;
+ font-family:Arial,sans-serif
+}
+
+.container{max-width:950px;margin:auto}
+h1{color:#00bfff;text-align:center}
+h2{color:#a78bfa}
+
+.card{
+ background:#111a35;
+ padding:20px;
+ border-radius:14px;
+ margin:20px 0;
+ border:1px solid #24365e
+}
+
+input,textarea,select{
+ width:100%;
+ padding:12px;
+ margin:7px 0 14px;
+ background:#080d20;
+ color:white;
+ border:1px solid #36517c;
+ border-radius:8px
+}
+
+button{
+ padding:11px 15px;
+ border:0;
+ border-radius:8px;
+ background:#087cff;
+ color:white;
+ cursor:pointer;
+ margin:4px
+}
+
+.excluir{background:#dc3545}
+.cancelar{background:#555}
+img{
+ max-width:120px;
+ max-height:120px;
+ object-fit:contain;
+ display:block;
+ margin:10px 0
+}
+
+.produto,.pedido{
+ background:#172344;
+ padding:14px;
+ border-radius:10px;
+ margin:12px 0
+}
+
+.preco-antigo{
+ text-decoration:line-through;
+ color:#aaa
+}
+
+.oferta{
+ color:#35e6a0;
+ font-weight:bold
+}
+
+.status{
+ padding:7px;
+ border-radius:7px;
+ background:#263d69;
+ color:#fff
+}
+
+.separador{
+ border:0;
+ border-top:1px solid #36517c;
+ margin:18px 0
+}
+
+.vazio{
+ color:#aab8d5;
+ text-align:center;
+ padding:20px
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>HM STORE — ADMIN</h1>
+
+<!-- GERENCIAR PEDIDOS -->
+
+<div class="card">
+
+<h2>📦 Gerenciar Pedidos</h2>
+
+<p>Pedidos registrados neste navegador.</p>
+
+<button onclick="mostrarPedidos()">Atualizar pedidos</button>
+
+<div id="listaPedidos"></div>
+
+</div>
+
+<!-- CADASTRO DE PRODUTOS -->
+
+<div class="card">
+
+<h2 id="tituloFormulario">Adicionar produto</h2>
+
+<label>Nome do produto</label>
+<input id="nome" placeholder="Ex: Ebook de tecnologia">
+
+<label>Descrição</label>
+<textarea id="descricao" placeholder="Descrição do produto"></textarea>
+
+<label>Preço normal (R$)</label>
+<input id="preco" type="number" min="0" step="0.01">
+
+<label>Desconto (%)</label>
+<input id="desconto" type="number" min="0" max="99" value="0">
+
+<label>Categoria</label>
+<select id="categoria">
+<option value="Ebooks">Ebooks</option>
+<option value="Jogos">Jogos</option>
+<option value="Softwares">Softwares</option>
+<option value="Gift Cards">Gift Cards</option>
+<option value="Serviços Digitais">Serviços Digitais</option>
+<option value="Outros">Outros</option>
+</select>
+
+<label>Foto do produto</label>
+<input id="imagem" type="file" accept="image/png,image/jpeg,image/webp">
+
+<img id="previa" hidden alt="Prévia da imagem">
+
+<button onclick="salvarProduto()">Salvar produto</button>
+<button class="cancelar" onclick="limparFormulario()">Limpar</button>
+
+<p id="mensagem"></p>
+
+</div>
+
+<!-- PRODUTOS CADASTRADOS -->
+
+<div class="card">
+
+<h2>Produtos cadastrados</h2>
+
+<div id="lista"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let produtos=JSON.parse(localStorage.getItem("hmProdutos")||"[]");
+let imagemAtual="";
+let editando=null;
+
+const $=id=>document.getElementById(id);
+
+// IMAGEM
+
+$("imagem").addEventListener("change",function(){
+
+ const arquivo=this.files[0];
+ if(!arquivo)return;
+
+ if(arquivo.size>1.5*1024*1024){
+  alert("Imagem muito grande. Use até 1,5 MB.");
+  this.value="";
+  return;
+ }
+
+ const leitor=new FileReader();
+
+ leitor.onload=e=>{
+  imagemAtual=e.target.result;
+  $("previa").src=imagemAtual;
+  $("previa").hidden=false;
+ };
+
+ leitor.readAsDataURL(arquivo);
+
+});
+
+// SALVAR PRODUTO
+
+function salvarProduto(){
+
+ const nome=$("nome").value.trim();
+ const descricao=$("descricao").value.trim();
+ const preco=Number($("preco").value);
+ const desconto=Number($("desconto").value);
+ const categoria=$("categoria").value;
+
+ if(!nome||!descricao||$("preco").value===""||
+ !Number.isFinite(preco)||preco<0){
+  alert("Preencha nome, descrição e preço corretamente.");
+  return;
+ }
+
+ if(!Number.isFinite(desconto)||desconto<0||desconto>99){
+  alert("O desconto deve ser entre 0 e 99%.");
+  return;
+ }
+
+ const produto={
+  id:editando!==null?produtos[editando].id:Date.now(),
+  nome,descricao,preco,desconto,categoria,
+  imagem:imagemAtual||(editando!==null?produtos[editando].imagem:"")
+ };
+
+ if(editando!==null){
+  produtos[editando]=produto;
+ }else{
+  produtos.push(produto);
+ }
+
+ localStorage.setItem("hmProdutos",JSON.stringify(produtos));
+
+ $("mensagem").textContent="Produto salvo com sucesso!";
+
+ limparFormulario();
+ mostrarProdutos();
+
+}
+
+// MOSTRAR PRODUTOS
+
+function mostrarProdutos(){
+
+ $("lista").innerHTML="";
+
+ if(produtos.length===0){
+  $("lista").innerHTML="<p>Nenhum produto cadastrado.</p>";
+  return;
+ }
+
+ produtos.forEach((p,i)=>{
+
+  const preco=Number(p.preco)||0;
+  const desconto=Number(p.desconto)||0;
+  const promocional=preco*(1-desconto/100);
+
+  const div=document.createElement("div");
+  div.className="produto";
+
+  if(p.imagem){
+   const img=document.createElement("img");
+   img.src=p.imagem;
+   img.alt=p.nome;
+   div.appendChild(img);
+  }
+
+  const titulo=document.createElement("h3");
+  titulo.textContent=p.nome;
+  div.appendChild(titulo);
+
+  const descricao=document.createElement("p");
+  descricao.textContent=p.descricao;
+  div.appendChild(descricao);
+
+  const categoria=document.createElement("p");
+  categoria.textContent="Categoria: "+p.categoria;
+  div.appendChild(categoria);
+
+  const valor=document.createElement("p");
+
+  if(desconto>0){
+
+   valor.innerHTML='<span class="preco-antigo">R$ '+
+    preco.toFixed(2).replace(".",",")+'</span> ';
+
+   const novo=document.createElement("strong");
+   novo.className="oferta";
+   novo.textContent="R$ "+
+    promocional.toFixed(2).replace(".",",")+" — "+desconto+"% OFF";
+
+   valor.appendChild(novo);
+
+  }else{
+
+   valor.textContent="R$ "+preco.toFixed(2).replace(".",",");
+
+  }
+
+  div.appendChild(valor);
+
+  const editar=document.createElement("button");
+  editar.textContent="Editar";
+  editar.onclick=()=>editarProduto(i);
+  div.appendChild(editar);
+
+  const excluir=document.createElement("button");
+  excluir.textContent="Excluir";
+  excluir.className="excluir";
+  excluir.onclick=()=>excluirProduto(i);
+  div.appendChild(excluir);
+
+  $("lista").appendChild(div);
+
+ });
+
+}
+
+// EDITAR PRODUTO
+
+function editarProduto(i){
+
+ const p=produtos[i];
+
+ editando=i;
+
+ $("nome").value=p.nome;
+ $("descricao").value=p.descricao;
+ $("preco").value=p.preco;
+ $("desconto").value=p.desconto||0;
+ $("categoria").value=p.categoria;
+
+ imagemAtual=p.imagem||"";
+
+ $("previa").hidden=!imagemAtual;
+
+ if(imagemAtual){
+  $("previa").src=imagemAtual;
+ }
+
+ $("tituloFormulario").textContent="Editar produto";
+
+ window.scrollTo({top:0,behavior:"smooth"});
+
+}
+
+// EXCLUIR PRODUTO
+
+function excluirProduto(i){
+
+ if(!confirm("Deseja excluir este produto?"))return;
+
+ produtos.splice(i,1);
+
+ localStorage.setItem("hmProdutos",JSON.stringify(produtos));
+
+ mostrarProdutos();
+
+}
+
+// LIMPAR FORMULÁRIO
+
+function limparFormulario(){
+
+ editando=null;
+ imagemAtual="";
+
+ $("nome").value="";
+ $("descricao").value="";
+ $("preco").value="";
+ $("desconto").value=0;
+ $("categoria").value="Ebooks";
+ $("imagem").value="";
+ $("previa").hidden=true;
+
+ $("tituloFormulario").textContent="Adicionar produto";
+
+}
+
+// GERENCIAR PEDIDOS
+
+function mostrarPedidos(){
+
+ const lista=$("listaPedidos");
+
+ const pedidos=JSON.parse(
+  localStorage.getItem("hmPedidos")||"[]"
+ );
+
+ lista.innerHTML="";
+
+ if(pedidos.length===0){
+  lista.innerHTML='<div class="vazio">Nenhum pedido registrado ainda.</div>';
+  return;
+ }
+
+ pedidos.forEach((pedido,index)=>{
+
+  const div=document.createElement("div");
+  div.className="pedido";
+
+  const titulo=document.createElement("h3");
+  titulo.textContent="Pedido #"+String(index+1).padStart(4,"0");
+  div.appendChild(titulo);
+
+  const cliente=document.createElement("p");
+  cliente.textContent="Cliente: "+(pedido.nome||"Não informado");
+  div.appendChild(cliente);
+
+  const contato=document.createElement("p");
+  contato.textContent="Contato: "+(pedido.contato||"Não informado");
+  div.appendChild(contato);
+
+  const data=document.createElement("p");
+  data.textContent="Data: "+(pedido.data||"Não informada");
+  div.appendChild(data);
+
+  const subtitulo=document.createElement("strong");
+  subtitulo.textContent="Produtos:";
+  div.appendChild(subtitulo);
+
+  (pedido.itens||[]).forEach(item=>{
+
+   const produto=document.createElement("p");
+   produto.textContent=(item.nome||"Produto")+" (x"+
+    (item.quantidade||1)+") — R$ "+
+    (Number(item.preco)||0).toFixed(2).replace(".",",");
+   div.appendChild(produto);
+
+  });
+
+  const total=document.createElement("h3");
+  total.className="oferta";
+  total.textContent="Total: R$ "+
+   (Number(pedido.total)||0).toFixed(2).replace(".",",");
+  div.appendChild(total);
+
+  const label=document.createElement("label");
+  label.textContent="Status do pedido:";
+  div.appendChild(label);
+
+  const select=document.createElement("select");
+  select.className="status";
+
+  ["Pendente","Aprovado","Cancelado","Entregue"].forEach(status=>{
+
+   const option=document.createElement("option");
+   option.value=status;
+   option.textContent=status;
+
+   if((pedido.status||"Pendente")===status){
+    option.selected=true;
+   }
+
+   select.appendChild(option);
+
+  });
+
+  select.onchange=()=>{
+
+   const pedidosAtuais=JSON.parse(
+    localStorage.getItem("hmPedidos")||"[]"
+   );
+
+   if(!pedidosAtuais[index])return;
+
+   pedidosAtuais[index].status=select.value;
+
+   localStorage.setItem(
+    "hmPedidos",
+    JSON.stringify(pedidosAtuais)
+   );
+
+   alert("Status do pedido atualizado!");
+
+  };
+
+  div.appendChild(select);
+
+  lista.appendChild(div);
+
+ });
+
+}
+
+// INICIAR
+
+mostrarProdutos();
+mostrarPedidos();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pedido confirmado - HM STORE</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 25px;
+  background: #080d20;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 650px;
+  margin: 40px auto;
+  padding: 25px;
+  background: #111a35;
+  border: 1px solid #263b70;
+  border-radius: 15px;
+}
+
+h1 {
+  color: #35e0ff;
+  text-align: center;
+}
+
+.subtitulo {
+  text-align: center;
+  color: #c5cce0;
+}
+
+.pedido {
+  margin-top: 25px;
+  padding: 15px;
+  background: #080f25;
+  border-radius: 10px;
+}
+
+.produto {
+  padding: 12px 0;
+  border-bottom: 1px solid #293657;
+}
+
+.total {
+  margin-top: 20px;
+  color: #35e0ff;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: right;
+}
+
+.info {
+  margin-top: 20px;
+  line-height: 1.8;
+  color: #d5d9e8;
+}
+
+button {
+  width: 100%;
+  margin-top: 25px;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #176bff;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>✓ Pedido recebido!</h1>
+  <p class="subtitulo">Obrigado por escolher a HM STORE!</p>
+
+  <div class="pedido">
+    <h2>Resumo do pedido</h2>
+    <div id="dadosPedido">Carregando pedido...</div>
+  </div>
+
+  <button onclick="location.href='index.html'">
+    Voltar à loja
+  </button>
+</div>
+
+<script>
+const pedidos = JSON.parse(localStorage.getItem("hmPedidos") || "[]");
+const ultimoPedido = pedidos[pedidos.length - 1];
+const area = document.getElementById("dadosPedido");
+
+if (!ultimoPedido) {
+  area.innerHTML = "<p>Nenhum pedido encontrado neste navegador.</p>";
+} else {
+  let html = `
+    <div class="info">
+      <strong>Cliente:</strong> ${escapar(ultimoPedido.nome)}<br>
+      <strong>Contato:</strong> ${escapar(ultimoPedido.contato)}<br>
+      <strong>Data:</strong> ${escapar(ultimoPedido.data)}<br>
+      <strong>Status:</strong> ${escapar(ultimoPedido.status)}
+    </div>
+    <h3>Produtos</h3>
+  `;
+
+  (ultimoPedido.itens || []).forEach(item => {
+    const preco = Number(item.preco) || 0;
+    const quantidade = Number(item.quantidade) || 1;
+
+    html += `
+      <div class="produto">
+        ${escapar(item.nome)}<br>
+        Quantidade: ${quantidade}<br>
+        Preço: ${preco.toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL"
+        })}
+      </div>
+    `;
+  });
+
+  const total = Number(ultimoPedido.total) || 0;
+
+  html += `
+    <div class="total">
+      Total: ${total.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      })}
+    </div>
+  `;
+
+  area.innerHTML = html;
+}
+
+function escapar(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, letra => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[letra]);
+}
+</script>
+
+</body>
+</html>

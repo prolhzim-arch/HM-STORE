@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Produto - HM STORE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#080d20;color:white;font-family:Arial,sans-serif}
+.container{max-width:850px;margin:40px auto;background:#111a35;border:1px solid #263d69;border-radius:18px;padding:25px}
+h1{color:#00bfff}
+.imagem{width:100%;max-height:350px;object-fit:contain;margin:15px 0}
+.categoria{color:#aaa}
+.oferta{display:inline-block;background:#e53935;color:white;padding:8px 13px;border-radius:8px;font-weight:bold}
+.preco-antigo{color:#aaa;text-decoration:line-through;font-size:18px}
+.preco-atual{color:#35e6a0;font-size:30px;font-weight:bold}
+.preco-normal{color:#00bfff;font-size:30px;font-weight:bold}
+button{padding:14px 20px;border:0;border-radius:9px;margin:7px 5px 7px 0;background:#087cff;color:white;font-weight:bold;cursor:pointer}
+.voltar{background:#555}
+</style>
+</head>
+<body>
+
+<div class="container" id="produto">
+Carregando produto...
+</div>
+
+<script>
+const parametros = new URLSearchParams(window.location.search);
+const id = parametros.get("id");
+
+const produtos = JSON.parse(localStorage.getItem("hmProdutos") || "[]");
+const produto = produtos.find(p => String(p.id) === String(id));
+const area = document.getElementById("produto");
+
+function formatarPreco(valor){
+ return Number(valor).toFixed(2).replace(".",",");
+}
+
+function adicionarAoCarrinho(){
+ let carrinho = JSON.parse(localStorage.getItem("hmCarrinho") || "[]");
+
+ carrinho.push({
+  id: produto.id,
+  nome: produto.nome,
+  descricao: produto.descricao,
+  categoria: produto.categoria,
+  imagem: produto.imagem || "",
+  preco: Number(produto.preco),
+  desconto: Math.min(99,Math.max(0,Number(produto.desconto)||0))
+ });
+
+ localStorage.setItem("hmCarrinho",JSON.stringify(carrinho));
+
+ alert("Produto adicionado ao carrinho!");
+
+}
+
+if(!produto){
+ area.innerHTML = "<h1>Produto não encontrado</h1><p>Volte à loja e escolha outro produto.</p>";
+}else{
+
+ const preco = Number(produto.preco)||0;
+ const desconto = Math.min(99,Math.max(0,Number(produto.desconto)||0));
+ const precoFinal = preco*(1-desconto/100);
+
+ area.innerHTML="";
+
+ const categoria=document.createElement("p");
+ categoria.className="categoria";
+ categoria.textContent=produto.categoria;
+ area.appendChild(categoria);
+
+ const titulo=document.createElement("h1");
+ titulo.textContent=produto.nome;
+ area.appendChild(titulo);
+
+ if(produto.imagem){
+  const img=document.createElement("img");
+  img.src=produto.imagem;
+  img.alt=produto.nome;
+  img.className="imagem";
+  area.appendChild(img);
+ }
+
+ const descricao=document.createElement("p");
+ descricao.textContent=produto.descricao;
+ area.appendChild(descricao);
+
+ if(desconto>0){
+  const etiqueta=document.createElement("p");
+  etiqueta.innerHTML='<span class="oferta">🔥 OFERTA — '+desconto+'% OFF</span>';
+  area.appendChild(etiqueta);
+
+  const antigo=document.createElement("p");
+  antigo.className="preco-antigo";
+  antigo.textContent="De: R$ "+formatarPreco(preco);
+  area.appendChild(antigo);
+
+  const atual=document.createElement("p");
+  atual.className="preco-atual";
+  atual.textContent="Por: R$ "+formatarPreco(precoFinal);
+  area.appendChild(atual);
+ }else{
+  const normal=document.createElement("p");
+  normal.className="preco-normal";
+  normal.textContent="R$ "+formatarPreco(preco);
+  area.appendChild(normal);
+ }
+
+ const adicionar=document.createElement("button");
+ adicionar.textContent="Adicionar ao carrinho";
+ adicionar.onclick=adicionarAoCarrinho;
+ area.appendChild(adicionar);
+
+ const comprar=document.createElement("button");
+ comprar.textContent="Comprar agora";
+ comprar.onclick=function(){
+  alert("Em breve você poderá finalizar sua compra!");
+ };
+ area.appendChild(comprar);
+
+ const voltar=document.createElement("button");
+ voltar.textContent="Voltar à loja";
+ voltar.className="voltar";
+ voltar.onclick=function(){
+  window.location.href="index.html";
+ };
+ area.appendChild(voltar);
+}
+</script>
+
+</body>
+</html>

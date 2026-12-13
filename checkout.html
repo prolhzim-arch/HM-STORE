@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finalizar compra | HM STORE</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ padding:20px;
+ background:#080d20;
+ color:white;
+ font-family:Arial,sans-serif
+}
+
+.container{
+ max-width:850px;
+ margin:30px auto
+}
+
+h1{color:#00bfff}
+
+.card{
+ background:#111a35;
+ border:1px solid #263d69;
+ border-radius:15px;
+ padding:22px;
+ margin:20px 0
+}
+
+.produto{
+ border-bottom:1px solid #263d69;
+ padding:14px 0
+}
+
+.produto:last-child{border:0}
+
+input{
+ width:100%;
+ padding:13px;
+ margin:8px 0 15px;
+ background:#080d20;
+ color:white;
+ border:1px solid #36517c;
+ border-radius:8px
+}
+
+button{
+ padding:13px 18px;
+ border:0;
+ border-radius:8px;
+ background:#087cff;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+ margin:5px
+}
+
+.remover{background:#dc3545}
+.total{
+ color:#35e6a0;
+ font-size:27px;
+ font-weight:bold
+}
+.voltar{background:#555}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>HM STORE — Finalizar compra</h1>
+
+<div class="card">
+<h2>Seu pedido</h2>
+
+<div id="lista"></div>
+
+<h2 class="total" id="total">
+Total: R$ 0,00
+</h2>
+</div>
+
+<div class="card">
+
+<h2>Dados do cliente</h2>
+
+<label>Nome completo</label>
+<input id="nome" placeholder="Digite seu nome">
+
+<label>E-mail ou contato</label>
+<input id="contato" placeholder="Digite seu e-mail ou contato">
+
+<button onclick="finalizar()">
+Continuar com pedido
+</button>
+
+<button class="voltar"
+onclick="window.location.href='index.html'">
+Voltar à loja
+</button>
+
+<p id="mensagem"></p>
+
+</div>
+</div>
+
+<script>
+
+let carrinho=JSON.parse(
+ localStorage.getItem("hmCarrinho")||"[]"
+);
+
+function moeda(valor){
+ return Number(valor).toFixed(2).replace(".",",");
+}
+
+function calcular(){
+
+ const lista=document.getElementById("lista");
+ lista.innerHTML="";
+
+ let total=0;
+
+ if(carrinho.length===0){
+  lista.innerHTML="<p>Seu carrinho está vazio.</p>";
+  document.getElementById("total").textContent="Total: R$ 0,00";
+  return;
+ }
+
+ carrinho.forEach((p,i)=>{
+
+  const preco=Number(p.preco)||0;
+  const desconto=Math.min(99,Math.max(0,Number(p.desconto)||0));
+  const valor=preco*(1-desconto/100);
+
+  total+=valor;
+
+  const div=document.createElement("div");
+  div.className="produto";
+
+  const nome=document.createElement("strong");
+  nome.textContent=p.nome;
+  div.appendChild(nome);
+
+  const detalhe=document.createElement("p");
+  detalhe.textContent="Preço: R$ "+moeda(valor);
+
+  if(desconto>0){
+   detalhe.textContent+=" ("+desconto+"% de desconto)";
+  }
+
+  div.appendChild(detalhe);
+
+  const remover=document.createElement("button");
+  remover.textContent="Remover";
+  remover.className="remover";
+
+  remover.onclick=()=>removerProduto(i);
+
+  div.appendChild(remover);
+  lista.appendChild(div);
+
+ });
+
+ document.getElementById("total").textContent=
+ "Total: R$ "+moeda(total);
+
+}
+
+function removerProduto(i){
+
+ carrinho.splice(i,1);
+
+ localStorage.setItem(
+  "hmCarrinho",
+  JSON.stringify(carrinho)
+ );
+
+ calcular();
+}
+
+function finalizar(){
+
+ const nome=document.getElementById("nome").value.trim();
+ const contato=document.getElementById("contato").value.trim();
+
+ if(carrinho.length===0){
+  alert("Seu carrinho está vazio!");
+  return;
+ }
+
+ if(!nome||!contato){
+  alert("Preencha seu nome e contato.");
+  return;
+ }
+
+ let total=0;
+
+ const itens=carrinho.map(p=>{
+
+  const preco=Number(p.preco)||0;
+  const desconto=Math.min(99,Math.max(0,Number(p.desconto)||0));
+  const valor=preco*(1-desconto/100);
+
+  total+=valor;
+
+  return {
+   nome:p.nome,
+   quantidade:1,
+   preco:valor
+  };
+
+ });
+
+ const pedidos=JSON.parse(
+  localStorage.getItem("hmPedidos")||"[]"
+ );
+
+ pedidos.push({
+
+  nome:nome,
+  contato:contato,
+  itens:itens,
+  total:total,
+  status:"Pendente",
+  data:new Date().toLocaleString("pt-BR")
+
+ });
+
+ localStorage.setItem(
+  "hmPedidos",
+  JSON.stringify(pedidos)
+ );
+
+ localStorage.removeItem("hmCarrinho");
+
+ window.location.href="./confimacao.html";
+
+}
+
+calcular();
+
+</script>
+
+</body>
+</html>
