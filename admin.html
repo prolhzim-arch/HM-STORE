@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HM STORE - Admin</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:20px;background:#080d20;color:white;font-family:Arial,sans-serif}
@@ -16,12 +17,15 @@ input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;background:#080d
 button{padding:11px 15px;border:0;border-radius:8px;background:#087cff;color:white;cursor:pointer;margin:4px}
 .excluir{background:#dc3545}
 .cancelar{background:#555}
-.produto{background:#172344;padding:14px;border-radius:10px;margin:12px 0}
+.produto,.pedido{background:#172344;padding:14px;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
 img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10px 0}
 .oferta{color:#35e6a0;font-weight:bold}
 .vazio{color:#aab8d5;text-align:center;padding:20px}
+.status{color:#ffc857;font-weight:bold}
+.pedido p{line-height:1.5}
 </style>
 </head>
+
 <body>
 <div class="container">
 <h1>HM STORE — ADMIN</h1>
@@ -37,6 +41,7 @@ img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10p
 </div>
 
 <div id="painel" hidden>
+
 <div class="card">
 <h2>Área administrativa</h2>
 <p id="usuarioLogado"></p>
@@ -44,15 +49,28 @@ img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10p
 </div>
 
 <div class="card">
+<h2>📦 Pedidos recebidos</h2>
+<button id="atualizarPedidos" type="button">Atualizar pedidos</button>
+<div id="listaPedidos">
+<p class="vazio">Carregando pedidos...</p>
+</div>
+</div>
+
+<div class="card">
 <h2 id="tituloFormulario">Adicionar produto</h2>
+
 <label>Nome do produto</label>
 <input id="nome" placeholder="Nome">
+
 <label>Descrição</label>
 <textarea id="descricao" placeholder="Descrição"></textarea>
+
 <label>Preço normal (R$)</label>
 <input id="preco" type="number" min="0" step="0.01">
+
 <label>Desconto (%)</label>
 <input id="desconto" type="number" min="0" max="99" value="0">
+
 <label>Categoria</label>
 <select id="categoria">
 <option>Ebooks</option>
@@ -62,8 +80,10 @@ img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10p
 <option>Serviços Digitais</option>
 <option>Outros</option>
 </select>
+
 <label>Link da imagem (opcional)</label>
 <input id="imagem" type="url" placeholder="https://...">
+
 <button id="salvar">Salvar produto</button>
 <button class="cancelar" id="limpar">Limpar</button>
 <p id="mensagem"></p>
@@ -73,39 +93,67 @@ img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10p
 <h2>Produtos cadastrados</h2>
 <div id="lista"></div>
 </div>
+
 </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
+
 <script>
-const $=id=>document.getElementById(id);
-let editando=null;
+const $ = id => document.getElementById(id);
+let editando = null;
 
 function mostrarPainel(sessao){
- $("loginCard").hidden=!!sessao;
- $("painel").hidden=!sessao;
- $("usuarioLogado").textContent=sessao?"Conectado: "+(sessao.user.email||"Administrador"):"";
- if(sessao) carregarProdutos();
+ $("loginCard").hidden = !!sessao;
+ $("painel").hidden = !sessao;
+
+ $("usuarioLogado").textContent = sessao
+  ? "Conectado: " + (sessao.user.email || "Administrador")
+  : "";
+
+ if(sessao){
+  carregarProdutos();
+  carregarPedidos();
+ }
 }
 
 async function verificarLogin(){
- const {data,error}=await supabaseClient.auth.getSession();
- if(error){$("loginMensagem").textContent=error.message;return;}
+ const {data,error} = await supabaseClient.auth.getSession();
+
+ if(error){
+  $("loginMensagem").textContent = error.message;
+  return;
+ }
+
  mostrarPainel(data.session);
 }
 
-$("entrar").onclick=async()=>{
- const email=$("email").value.trim();
- const senha=$("senha").value;
- if(!email||!senha){$("loginMensagem").textContent="Preencha e-mail e senha.";return;}
- $("loginMensagem").textContent="Entrando...";
- const {data,error}=await supabaseClient.auth.signInWithPassword({email,password:senha});
- if(error){$("loginMensagem").textContent="Erro: "+error.message;return;}
+$("entrar").onclick = async()=>{
+ const email = $("email").value.trim();
+ const senha = $("senha").value;
+
+ if(!email || !senha){
+  $("loginMensagem").textContent = "Preencha e-mail e senha.";
+  return;
+ }
+
+ $("loginMensagem").textContent = "Entrando...";
+
+ const {data,error} = await supabaseClient.auth.signInWithPassword({
+  email,
+  password:senha
+ });
+
+ if(error){
+  $("loginMensagem").textContent = "Erro: " + error.message;
+  return;
+ }
+
  mostrarPainel(data.session);
 };
 
-$("sair").onclick=async()=>{
+$("sair").onclick = async()=>{
  await supabaseClient.auth.signOut();
  mostrarPainel(null);
 };
@@ -114,105 +162,262 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
  mostrarPainel(session);
 });
 
-async function carregarProdutos(){
- $("lista").innerHTML="<p>Carregando produtos...</p>";
- const {data,error}=await supabaseClient.from("produtos").select("*").order("created_at",{ascending:false});
- if(error){$("lista").textContent="Erro ao carregar: "+error.message;return;}
- $("lista").innerHTML="";
- if(!data.length){$("lista").innerHTML='<p class="vazio">Nenhum produto cadastrado.</p>';return;}
+// PEDIDOS
+async function carregarPedidos(){
+
+ const lista = $("listaPedidos");
+ lista.innerHTML = "<p>Carregando pedidos...</p>";
+
+ const {data,error} = await supabaseClient
+  .from("pedidos")
+  .select("*")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  lista.textContent = "Erro ao carregar pedidos: " + error.message;
+  return;
+ }
+
+ lista.innerHTML = "";
+
+ if(!data || data.length === 0){
+  lista.innerHTML = '<p class="vazio">Nenhum pedido recebido ainda.</p>';
+  return;
+ }
+
  data.forEach(p=>{
-  const div=document.createElement("div");
-  div.className="produto";
+
+  const div = document.createElement("div");
+  div.className = "pedido";
+
+  const titulo = document.createElement("h3");
+  titulo.textContent = "Pedido #" + p.id;
+  div.appendChild(titulo);
+
+  const cliente = document.createElement("p");
+  cliente.textContent = "Cliente: " + (p.nome || "");
+  div.appendChild(cliente);
+
+  const contato = document.createElement("p");
+  contato.textContent = "Contato: " + (p.contato || "");
+  div.appendChild(contato);
+
+  const subtitulo = document.createElement("strong");
+  subtitulo.textContent = "Produtos:";
+  div.appendChild(subtitulo);
+
+  const itens = Array.isArray(p.itens) ? p.itens : [];
+
+  if(itens.length === 0){
+   const vazio = document.createElement("p");
+   vazio.textContent = "Itens não informados.";
+   div.appendChild(vazio);
+  }
+
+  itens.forEach(item=>{
+   const linha = document.createElement("p");
+   const quantidade = Number(item.quantidade) || 1;
+   const preco = Number(item.preco) || 0;
+
+   linha.textContent =
+    (item.nome || "Produto") +
+    " — Quantidade: " + quantidade +
+    " — R$ " + (preco * quantidade).toFixed(2).replace(".",",");
+
+   div.appendChild(linha);
+  });
+
+  const total = document.createElement("p");
+  total.className = "oferta";
+  total.textContent = "Total: R$ " +
+   Number(p.total || 0).toFixed(2).replace(".",",");
+  div.appendChild(total);
+
+  const status = document.createElement("p");
+  status.className = "status";
+  status.textContent = "Status: " + (p.status || "Pendente");
+  div.appendChild(status);
+
+  const dataPedido = document.createElement("p");
+  dataPedido.textContent = p.created_at
+   ? "Data: " + new Date(p.created_at).toLocaleString("pt-BR")
+   : "Data não informada";
+  div.appendChild(dataPedido);
+
+  lista.appendChild(div);
+ });
+}
+
+$("atualizarPedidos").onclick = carregarPedidos;
+
+// PRODUTOS
+async function carregarProdutos(){
+
+ $("lista").innerHTML = "<p>Carregando produtos...</p>";
+
+ const {data,error} = await supabaseClient
+  .from("produtos")
+  .select("*")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  $("lista").textContent = "Erro ao carregar: " + error.message;
+  return;
+ }
+
+ $("lista").innerHTML = "";
+
+ if(!data || !data.length){
+  $("lista").innerHTML = '<p class="vazio">Nenhum produto cadastrado.</p>';
+  return;
+ }
+
+ data.forEach(p=>{
+
+  const div = document.createElement("div");
+  div.className = "produto";
+
   if(p.imagem){
-   const img=document.createElement("img");
-   img.src=p.imagem;img.alt=p.nome;
+   const img = document.createElement("img");
+   img.src = p.imagem;
+   img.alt = p.nome;
    div.appendChild(img);
   }
-  const nome=document.createElement("h3");
-  nome.textContent=p.nome;div.appendChild(nome);
-  const descricao=document.createElement("p");
-  descricao.textContent=p.descricao||"";div.appendChild(descricao);
-  const categoria=document.createElement("p");
-  categoria.textContent="Categoria: "+(p.categoria||"Outros");div.appendChild(categoria);
-  const preco=Number(p.preco)||0;
-  const desconto=Number(p.desconto)||0;
-  const valor=document.createElement("p");
-  if(desconto>0){
-   valor.textContent="Preço: R$ "+preco.toFixed(2)+" | Com desconto: R$ "+(preco*(1-desconto/100)).toFixed(2);
-   valor.className="oferta";
-  }else valor.textContent="Preço: R$ "+preco.toFixed(2);
+
+  const nome = document.createElement("h3");
+  nome.textContent = p.nome;
+  div.appendChild(nome);
+
+  const descricao = document.createElement("p");
+  descricao.textContent = p.descricao || "";
+  div.appendChild(descricao);
+
+  const categoria = document.createElement("p");
+  categoria.textContent = "Categoria: " + (p.categoria || "Outros");
+  div.appendChild(categoria);
+
+  const preco = Number(p.preco) || 0;
+  const desconto = Number(p.desconto) || 0;
+  const valor = document.createElement("p");
+
+  if(desconto > 0){
+   valor.textContent = "Preço: R$ " + preco.toFixed(2) +
+    " | Com desconto: R$ " +
+    (preco*(1-desconto/100)).toFixed(2);
+   valor.className = "oferta";
+  }else{
+   valor.textContent = "Preço: R$ " + preco.toFixed(2);
+  }
+
   div.appendChild(valor);
-  const editar=document.createElement("button");
-  editar.textContent="Editar";editar.onclick=()=>prepararEdicao(p);
+
+  const editar = document.createElement("button");
+  editar.textContent = "Editar";
+  editar.onclick = ()=>prepararEdicao(p);
   div.appendChild(editar);
-  const excluir=document.createElement("button");
-  excluir.textContent="Excluir";excluir.className="excluir";
-  excluir.onclick=()=>excluirProduto(p.id);
+
+  const excluir = document.createElement("button");
+  excluir.textContent = "Excluir";
+  excluir.className = "excluir";
+  excluir.onclick = ()=>excluirProduto(p.id);
   div.appendChild(excluir);
+
   $("lista").appendChild(div);
  });
 }
 
 async function salvarProduto(){
- const nome=$("nome").value.trim();
- const descricao=$("descricao").value.trim();
- const preco=Number($("preco").value);
- const desconto=Number($("desconto").value);
- const categoria=$("categoria").value;
- const imagem=$("imagem").value.trim();
- if(!nome||!descricao||$("preco").value===""||!Number.isFinite(preco)||preco<0){
-  $("mensagem").textContent="Preencha nome, descrição e preço corretamente.";return;
+
+ const nome = $("nome").value.trim();
+ const descricao = $("descricao").value.trim();
+ const preco = Number($("preco").value);
+ const desconto = Number($("desconto").value);
+ const categoria = $("categoria").value;
+ const imagem = $("imagem").value.trim();
+
+ if(!nome || !descricao || $("preco").value === "" ||
+    !Number.isFinite(preco) || preco < 0){
+  $("mensagem").textContent =
+   "Preencha nome, descrição e preço corretamente.";
+  return;
  }
- if(!Number.isFinite(desconto)||desconto<0||desconto>99){
-  $("mensagem").textContent="Desconto deve ser entre 0 e 99.";return;
+
+ if(!Number.isFinite(desconto) || desconto < 0 || desconto > 99){
+  $("mensagem").textContent = "Desconto deve ser entre 0 e 99.";
+  return;
  }
- const produto={nome,descricao,preco,desconto,categoria,imagem,ativo:true};
- $("mensagem").textContent="Salvando...";
+
+ const produto = {
+  nome,descricao,preco,desconto,categoria,imagem,ativo:true
+ };
+
+ $("mensagem").textContent = "Salvando...";
+
  let resultado;
- if(editando!==null){
-  resultado=await supabaseClient.from("produtos").update(produto).eq("id",editando);
+
+ if(editando !== null){
+  resultado = await supabaseClient
+   .from("produtos").update(produto).eq("id",editando);
  }else{
-  resultado=await supabaseClient.from("produtos").insert(produto);
+  resultado = await supabaseClient
+   .from("produtos").insert(produto);
  }
- if(resultado.error){$("mensagem").textContent="Erro: "+resultado.error.message;return;}
- $("mensagem").textContent="Produto salvo com sucesso!";
+
+ if(resultado.error){
+  $("mensagem").textContent = "Erro: " + resultado.error.message;
+  return;
+ }
+
+ $("mensagem").textContent = "Produto salvo com sucesso!";
  limparFormulario();
  await carregarProdutos();
 }
 
 function prepararEdicao(p){
- editando=p.id;
- $("nome").value=p.nome||"";
- $("descricao").value=p.descricao||"";
- $("preco").value=p.preco??"";
- $("desconto").value=p.desconto??0;
- $("categoria").value=p.categoria||"Outros";
- $("imagem").value=p.imagem||"";
- $("tituloFormulario").textContent="Editar produto";
+
+ editando = p.id;
+ $("nome").value = p.nome || "";
+ $("descricao").value = p.descricao || "";
+ $("preco").value = p.preco ?? "";
+ $("desconto").value = p.desconto ?? 0;
+ $("categoria").value = p.categoria || "Outros";
+ $("imagem").value = p.imagem || "";
+ $("tituloFormulario").textContent = "Editar produto";
+
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 async function excluirProduto(id){
- if(!confirm("Deseja excluir este produto?"))return;
- const {error}=await supabaseClient.from("produtos").delete().eq("id",id);
- if(error){alert("Erro ao excluir: "+error.message);return;}
+
+ if(!confirm("Deseja excluir este produto?")) return;
+
+ const {error} = await supabaseClient
+  .from("produtos").delete().eq("id",id);
+
+ if(error){
+  alert("Erro ao excluir: " + error.message);
+  return;
+ }
+
  alert("Produto excluído!");
  await carregarProdutos();
 }
 
 function limparFormulario(){
- editando=null;
- $("nome").value="";
- $("descricao").value="";
- $("preco").value="";
- $("desconto").value=0;
- $("categoria").value="Ebooks";
- $("imagem").value="";
- $("tituloFormulario").textContent="Adicionar produto";
+
+ editando = null;
+ $("nome").value = "";
+ $("descricao").value = "";
+ $("preco").value = "";
+ $("desconto").value = 0;
+ $("categoria").value = "Ebooks";
+ $("imagem").value = "";
+ $("tituloFormulario").textContent = "Adicionar produto";
 }
 
-$("salvar").onclick=salvarProduto;
-$("limpar").onclick=limparFormulario;
+$("salvar").onclick = salvarProduto;
+$("limpar").onclick = limparFormulario;
+
 verificarLogin();
 </script>
 </body>
