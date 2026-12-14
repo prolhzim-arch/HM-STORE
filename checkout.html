@@ -1,132 +1,297 @@
-
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Finalizar compra | HM STORE</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:20px;background:#080d20;color:white;font-family:Arial,sans-serif}
-.container{max-width:850px;margin:30px auto}
+
+body{
+ margin:0;
+ padding:20px;
+ background:#080d20;
+ color:white;
+ font-family:Arial,sans-serif
+}
+
+.container{
+ max-width:850px;
+ margin:30px auto
+}
+
 h1{color:#00bfff}
-.card{background:#111a35;border:1px solid #263d69;border-radius:15px;padding:22px;margin:20px 0}
-.produto{border-bottom:1px solid #263d69;padding:14px 0}
+
+.card{
+ background:#111a35;
+ border:1px solid #263d69;
+ border-radius:15px;
+ padding:22px;
+ margin:20px 0
+}
+
+.produto{
+ border-bottom:1px solid #263d69;
+ padding:14px 0
+}
+
 .produto:last-child{border:0}
-input{width:100%;padding:13px;margin:8px 0 15px;background:#080d20;color:white;border:1px solid #36517c;border-radius:8px}
-button{padding:13px 18px;border:0;border-radius:8px;background:#087cff;color:white;font-weight:bold;cursor:pointer;margin:5px}
+
+input{
+ width:100%;
+ padding:13px;
+ margin:8px 0 15px;
+ background:#080d20;
+ color:white;
+ border:1px solid #36517c;
+ border-radius:8px
+}
+
+button{
+ padding:13px 18px;
+ border:0;
+ border-radius:8px;
+ background:#087cff;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+ margin:5px
+}
+
 button:disabled{opacity:.6;cursor:wait}
+
 .remover{background:#dc3545}
-.total{color:#35e6a0;font-size:27px;font-weight:bold}
+.total{
+ color:#35e6a0;
+ font-size:27px;
+ font-weight:bold
+}
 .voltar{background:#555}
 #mensagem{color:#35e6a0}
+
+.pagamento{
+ display:flex;
+ gap:12px;
+ flex-wrap:wrap
+}
+
+.opcao{
+ flex:1;
+ min-width:180px;
+ padding:18px;
+ background:#080d20;
+ border:2px solid #36517c;
+ border-radius:12px;
+ cursor:pointer;
+ text-align:center
+}
+
+.opcao.selecionado{
+ border-color:#00bfff;
+ background:#10264b;
+ box-shadow:0 0 12px #087cff55
+}
+
+.opcao strong{
+ display:block;
+ font-size:18px;
+ margin-bottom:8px
+}
+
+.aviso{
+ color:#ffd166;
+ font-size:13px;
+ line-height:1.5;
+ margin-top:15px
+}
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <h1>HM STORE — Finalizar compra</h1>
+
 <div class="card">
 <h2>Seu pedido</h2>
 <div id="lista"></div>
 <h2 class="total" id="total">Total: R$ 0,00</h2>
 </div>
+
 <div class="card">
 <h2>Dados do cliente</h2>
+
 <label>Nome completo</label>
 <input id="nome" placeholder="Digite seu nome">
+
 <label>E-mail ou contato</label>
 <input id="contato" placeholder="Digite seu e-mail ou contato">
-<button id="botaoFinalizar" type="button" onclick="finalizar()">Continuar com pedido</button>
-<button class="voltar" type="button" onclick="window.location.href='index.html'">Voltar à loja</button>
+</div>
+
+<div class="card">
+<h2>Forma de pagamento</h2>
+
+<div class="pagamento">
+
+<div class="opcao selecionado" id="opcaoPix"
+onclick="selecionarPagamento('Pix')">
+<strong>⚡ Pix</strong>
+<small>Pagamento via Pix</small>
+</div>
+
+<div class="opcao" id="opcaoCartao"
+onclick="selecionarPagamento('Cartão de crédito')">
+<strong>💳 Cartão</strong>
+<small>Cartão de crédito</small>
+</div>
+
+</div>
+
+<p id="avisoPagamento" class="aviso">
+Forma selecionada: Pix. O pagamento ainda não está integrado.
+</p>
+</div>
+
+<div class="card">
+<button id="botaoFinalizar" type="button" onclick="finalizar()">
+Registrar pedido
+</button>
+
+<button class="voltar" type="button"
+onclick="window.location.href='index.html'">
+Voltar à loja
+</button>
+
 <p id="mensagem"></p>
 </div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
+
 <script>
-let carrinho=JSON.parse(localStorage.getItem("hmCarrinho")||"[]");
+let carrinho = JSON.parse(
+ localStorage.getItem("hmCarrinho") || "[]"
+);
+
+let pagamentoSelecionado = "Pix";
 
 function moeda(valor){
  return Number(valor).toFixed(2).replace(".",",");
 }
 
-function calcular(){
- const lista=document.getElementById("lista");
- lista.innerHTML="";
- let total=0;
+function selecionarPagamento(tipo){
 
- if(carrinho.length===0){
-  lista.innerHTML="<p>Seu carrinho está vazio.</p>";
-  document.getElementById("total").textContent="Total: R$ 0,00";
+ pagamentoSelecionado = tipo;
+
+ document.getElementById("opcaoPix")
+ .classList.toggle("selecionado",tipo==="Pix");
+
+ document.getElementById("opcaoCartao")
+ .classList.toggle("selecionado",tipo==="Cartão de crédito");
+
+ document.getElementById("avisoPagamento").textContent =
+ "Forma selecionada: "+tipo+
+ ". O pagamento ainda não está integrado.";
+}
+
+function calcular(){
+
+ const lista = document.getElementById("lista");
+ lista.innerHTML = "";
+
+ let total = 0;
+
+ if(carrinho.length === 0){
+  lista.innerHTML = "<p>Seu carrinho está vazio.</p>";
+  document.getElementById("total").textContent = "Total: R$ 0,00";
   return;
  }
 
  carrinho.forEach((p,i)=>{
-  const preco=Number(p.preco)||0;
-  const desconto=Math.min(99,Math.max(0,Number(p.desconto)||0));
-  const valor=preco*(1-desconto/100);
-  total+=valor;
 
-  const div=document.createElement("div");
-  div.className="produto";
+  const preco = Number(p.preco) || 0;
+  const desconto = Math.min(99,Math.max(0,Number(p.desconto)||0));
+  const valor = preco * (1-desconto/100);
 
-  const nome=document.createElement("strong");
-  nome.textContent=p.nome||"Produto";
+  total += valor;
+
+  const div = document.createElement("div");
+  div.className = "produto";
+
+  const nome = document.createElement("strong");
+  nome.textContent = p.nome || "Produto";
   div.appendChild(nome);
 
-  const detalhe=document.createElement("p");
-  detalhe.textContent="Preço: R$ "+moeda(valor);
-  if(desconto>0) detalhe.textContent+=" ("+desconto+"% de desconto)";
+  const detalhe = document.createElement("p");
+  detalhe.textContent = "Preço: R$ " + moeda(valor);
+
+  if(desconto > 0){
+   detalhe.textContent += " ("+desconto+"% de desconto)";
+  }
+
   div.appendChild(detalhe);
 
-  const remover=document.createElement("button");
-  remover.textContent="Remover";
-  remover.className="remover";
-  remover.type="button";
-  remover.onclick=()=>removerProduto(i);
-  div.appendChild(remover);
+  const remover = document.createElement("button");
+  remover.textContent = "Remover";
+  remover.className = "remover";
+  remover.type = "button";
+  remover.onclick = ()=>removerProduto(i);
 
+  div.appendChild(remover);
   lista.appendChild(div);
  });
 
- document.getElementById("total").textContent="Total: R$ "+moeda(total);
+ document.getElementById("total").textContent =
+ "Total: R$ " + moeda(total);
 }
 
 function removerProduto(i){
+
  carrinho.splice(i,1);
- localStorage.setItem("hmCarrinho",JSON.stringify(carrinho));
+
+ localStorage.setItem(
+  "hmCarrinho",
+  JSON.stringify(carrinho)
+ );
+
  calcular();
 }
 
 async function finalizar(){
- const nome=document.getElementById("nome").value.trim();
- const contato=document.getElementById("contato").value.trim();
- const mensagem=document.getElementById("mensagem");
- const botao=document.getElementById("botaoFinalizar");
 
- if(carrinho.length===0){
+ const nome = document.getElementById("nome").value.trim();
+ const contato = document.getElementById("contato").value.trim();
+ const mensagem = document.getElementById("mensagem");
+ const botao = document.getElementById("botaoFinalizar");
+
+ if(carrinho.length === 0){
   alert("Seu carrinho está vazio!");
   return;
  }
 
- if(!nome||!contato){
+ if(!nome || !contato){
   alert("Preencha seu nome e contato.");
   return;
  }
 
- if(typeof supabaseClient==="undefined"){
-  mensagem.textContent="Erro ao conectar com o banco de dados.";
+ if(typeof supabaseClient === "undefined"){
+  mensagem.textContent = "Erro ao conectar com o banco de dados.";
   return;
  }
 
- let total=0;
+ let total = 0;
 
- const itens=carrinho.map(p=>{
-  const preco=Number(p.preco)||0;
-  const desconto=Math.min(99,Math.max(0,Number(p.desconto)||0));
-  const valor=preco*(1-desconto/100);
-  total+=valor;
+ const itens = carrinho.map(p=>{
+
+  const preco = Number(p.preco) || 0;
+  const desconto = Math.min(99,Math.max(0,Number(p.desconto)||0));
+  const valor = preco * (1-desconto/100);
+
+  total += valor;
 
   return {
    nome:p.nome,
@@ -135,36 +300,44 @@ async function finalizar(){
   };
  });
 
- botao.disabled=true;
- botao.textContent="Enviando pedido...";
- mensagem.textContent="Registrando seu pedido...";
+ botao.disabled = true;
+ botao.textContent = "Enviando pedido...";
+ mensagem.textContent = "Registrando pedido...";
 
  try{
-  const {data,error}=await supabaseClient
+
+  const {error} = await supabaseClient
    .from("pedidos")
    .insert([{
     nome:nome,
     contato:contato,
     itens:itens,
     total:Number(total.toFixed(2)),
-    status:"Pendente"
-   }])
-   .select();
+    status:"Pendente",
+    metodo_pagamento:pagamentoSelecionado
+   }]);
 
   if(error) throw error;
 
   localStorage.removeItem("hmCarrinho");
-  window.location.href="./confimacao.html";
+
+  window.location.href = "./confimacao.html";
 
  }catch(erro){
-  console.error("Erro ao registrar pedido:",erro);
-  mensagem.textContent="Não foi possível registrar o pedido. Tente novamente.";
-  botao.disabled=false;
-  botao.textContent="Continuar com pedido";
+
+  console.error("Erro:",erro);
+
+  mensagem.textContent =
+   "Não foi possível registrar o pedido. Verifique a configuração do banco.";
+
+  botao.disabled = false;
+  botao.textContent = "Registrar pedido";
  }
 }
 
 calcular();
 </script>
+
 </body>
 </html>
+```
