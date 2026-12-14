@@ -5,12 +5,15 @@ let produtosDisponiveis = [];
 async function carregarProdutos() {
     const lista = document.getElementById("listaProdutos");
 
-    if (!lista) return;
+    if (!lista) {
+        console.error("Elemento listaProdutos não encontrado.");
+        return;
+    }
 
     lista.innerHTML = "<p>Carregando produtos...</p>";
 
     try {
-        const { data: produtos, error } = await supabaseClient
+        const { data, error } = await supabaseClient
             .from("produtos")
             .select("*")
             .eq("ativo", true)
@@ -18,7 +21,7 @@ async function carregarProdutos() {
 
         if (error) throw error;
 
-        produtosDisponiveis = produtos || [];
+        produtosDisponiveis = data || [];
         lista.innerHTML = "";
 
         if (produtosDisponiveis.length === 0) {
@@ -56,22 +59,12 @@ async function carregarProdutos() {
             if (desconto > 0) {
                 const oferta = document.createElement("strong");
                 oferta.textContent = "🔥 OFERTA " + desconto + "% OFF";
-                oferta.style.color = "#ff5252";
                 card.appendChild(oferta);
-
-                const antigo = document.createElement("p");
-                antigo.innerHTML = "<del>R$ " + preco.toFixed(2).replace(".", ",") + "</del>";
-                card.appendChild(antigo);
             }
 
             const valor = document.createElement("h3");
             valor.textContent = "R$ " + precoFinal.toFixed(2).replace(".", ",");
             card.appendChild(valor);
-
-            const detalhes = document.createElement("button");
-            detalhes.textContent = "Ver detalhes";
-            detalhes.onclick = () => verDetalhes(produto.id);
-            card.appendChild(detalhes);
 
             const adicionar = document.createElement("button");
             adicionar.textContent = "Adicionar ao carrinho";
@@ -85,8 +78,6 @@ async function carregarProdutos() {
         console.error("Erro ao carregar produtos:", erro);
         lista.innerHTML = "<p>Não foi possível carregar os produtos. Tente novamente.</p>";
     }
-
-    atualizarCarrinho();
 }
 
 function salvarCarrinho() {
@@ -95,7 +86,6 @@ function salvarCarrinho() {
 
 function adicionarCarrinho(id) {
     const produto = produtosDisponiveis.find(p => String(p.id) === String(id));
-
     if (!produto) return;
 
     carrinho.push(produto);
@@ -118,7 +108,6 @@ function atualizarCarrinho() {
         const preco = Number(produto.preco) || 0;
         const desconto = Math.min(99, Math.max(0, Number(produto.desconto) || 0));
         const precoFinal = preco * (1 - desconto / 100);
-
         soma += precoFinal;
 
         const linha = document.createElement("div");
@@ -139,39 +128,7 @@ function atualizarCarrinho() {
 
     total.textContent = "Total: R$ " + soma.toFixed(2).replace(".", ",");
 
-    if (quantidade) {
-        quantidade.textContent = carrinho.length;
-    }
-
-    configurarBotaoCheckout();
-}
-
-function configurarBotaoCheckout() {
-    const modal = document.getElementById("carrinhoModal");
-    if (!modal) return;
-
-    let botao = document.getElementById("finalizarCompraBtn");
-
-    if (!botao) {
-        botao = document.createElement("button");
-        botao.id = "finalizarCompraBtn";
-        botao.textContent = "Finalizar compra";
-        botao.style.background = "#7c3cff";
-        botao.style.color = "white";
-        botao.style.padding = "12px 20px";
-        botao.style.margin = "12px";
-        botao.style.border = "none";
-        botao.style.borderRadius = "8px";
-        botao.style.cursor = "pointer";
-
-        const conteudo = modal.querySelector(".modal-content") || modal;
-        conteudo.appendChild(botao);
-    }
-
-    botao.style.display = carrinho.length > 0 ? "block" : "none";
-    botao.onclick = () => {
-        window.location.href = "checkout.html";
-    };
+    if (quantidade) quantidade.textContent = carrinho.length;
 }
 
 function removerCarrinho(indice) {
@@ -182,17 +139,12 @@ function removerCarrinho(indice) {
 
 function abrirCarrinho() {
     const modal = document.getElementById("carrinhoModal");
-    configurarBotaoCheckout();
     if (modal) modal.style.display = "flex";
 }
 
 function fecharCarrinho() {
     const modal = document.getElementById("carrinhoModal");
     if (modal) modal.style.display = "none";
-}
-
-function verDetalhes(id) {
-    window.location.href = "produto.html?id=" + encodeURIComponent(id);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
