@@ -5,590 +5,282 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HM STORE - Admin</title>
-
 <style>
 *{box-sizing:border-box}
-
-body{
- margin:0;
- padding:20px;
- background:#080d20;
- color:white;
- font-family:Arial,sans-serif;
-}
-
+body{margin:0;padding:20px;background:#080d20;color:white;font-family:Arial,sans-serif}
 .container{max-width:950px;margin:auto}
 h1{text-align:center;color:#00bfff}
 h2{color:#a78bfa}
-
-.card{
- background:#111a35;
- padding:20px;
- border-radius:14px;
- margin:20px 0;
- border:1px solid #24365e;
-}
-
-input,textarea,select{
- width:100%;
- padding:12px;
- margin:7px 0 14px;
- background:#080d20;
- color:white;
- border:1px solid #36517c;
- border-radius:8px;
-}
-
-button{
- padding:11px 15px;
- border:0;
- border-radius:8px;
- background:#087cff;
- color:white;
- cursor:pointer;
- margin:4px;
-}
-
+.card{background:#111a35;padding:20px;border-radius:14px;margin:20px 0;border:1px solid #24365e}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;background:#080d20;color:white;border:1px solid #36517c;border-radius:8px}
+button{padding:11px 15px;border:0;border-radius:8px;background:#087cff;color:white;cursor:pointer;margin:4px}
 button:disabled{opacity:.6;cursor:wait}
 .excluir{background:#dc3545}
 .cancelar{background:#555}
-
-.produto,.pedido{
- background:#172344;
- padding:15px;
- border-radius:10px;
- margin:12px 0;
-}
-
-img{
- max-width:120px;
- max-height:120px;
- object-fit:contain;
- display:block;
- margin:10px 0;
-}
-
+.produto,.pedido{background:#172344;padding:15px;border-radius:10px;margin:12px 0}
+img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10px 0}
 .oferta{color:#35e6a0;font-weight:bold}
 .vazio{color:#aab8d5;text-align:center;padding:20px}
-
-.resumo-grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
- gap:12px;
- margin-top:15px;
-}
-
-.indicador{
- background:#172344;
- padding:16px;
- border-radius:10px;
- border:1px solid #30466f;
-}
-
-.indicador p{
- color:#aab8d5;
- margin:0 0 10px;
-}
-
-.indicador strong{
- font-size:23px;
- color:#00bfff;
-}
-
-@media(max-width:600px){
- body{padding:10px}
- .card{padding:14px}
-}
+.resumo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:15px}
+.indicador{background:#172344;padding:16px;border-radius:10px;border:1px solid #30466f}
+.indicador p{color:#aab8d5;margin:0 0 10px}
+.indicador strong{font-size:23px;color:#00bfff}
+.pagamento{color:#35e6a0;font-weight:bold}
+@media(max-width:600px){body{padding:10px}.card{padding:14px}}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <h1>HM STORE — ADMIN</h1>
 
 <div class="card" id="loginCard">
- <h2>Entrar no painel</h2>
-
- <label>E-mail</label>
- <input id="email" type="email" placeholder="Seu e-mail">
-
- <label>Senha</label>
- <input id="senha" type="password" placeholder="Sua senha">
-
- <button id="entrar">Entrar</button>
- <p id="loginMensagem"></p>
+<h2>Entrar no painel</h2>
+<label>E-mail</label>
+<input id="email" type="email" placeholder="Seu e-mail">
+<label>Senha</label>
+<input id="senha" type="password" placeholder="Sua senha">
+<button id="entrar">Entrar</button>
+<p id="loginMensagem"></p>
 </div>
 
 <div id="painel" hidden>
+<div class="card">
+<h2>Área administrativa</h2>
+<p id="usuarioLogado"></p>
+<button id="sair">Sair</button>
+</div>
 
- <div class="card">
-  <h2>Área administrativa</h2>
-  <p id="usuarioLogado"></p>
-  <button id="sair">Sair</button>
- </div>
+<div class="card">
+<h2>Resumo da loja</h2>
+<div class="resumo-grid">
+<div class="indicador"><p>Total de pedidos</p><strong id="totalPedidos">0</strong></div>
+<div class="indicador"><p>Faturamento registrado</p><strong id="faturamento">R$ 0,00</strong></div>
+<div class="indicador"><p>Pedidos pendentes</p><strong id="pendentes">0</strong></div>
+<div class="indicador"><p>Em andamento</p><strong id="emAndamento">0</strong></div>
+<div class="indicador"><p>Pedidos concluídos</p><strong id="concluidos">0</strong></div>
+</div>
+</div>
 
- <div class="card">
-  <h2>Resumo da loja</h2>
+<div class="card">
+<h2>Pedidos recebidos</h2>
+<button id="atualizarPedidos">Atualizar pedidos</button>
+<div id="listaPedidos">Carregando pedidos...</div>
+</div>
 
-  <div class="resumo-grid">
-   <div class="indicador">
-    <p>Total de pedidos</p>
-    <strong id="totalPedidos">0</strong>
-   </div>
+<div class="card">
+<h2 id="tituloFormulario">Adicionar produto</h2>
+<label>Nome do produto</label>
+<input id="nome" placeholder="Nome">
+<label>Descrição</label>
+<textarea id="descricao" placeholder="Descrição"></textarea>
+<label>Preço normal (R$)</label>
+<input id="preco" type="number" min="0" step="0.01">
+<label>Desconto (%)</label>
+<input id="desconto" type="number" min="0" max="99" value="0">
+<label>Categoria</label>
+<select id="categoria">
+<option>Ebooks</option><option>Jogos</option><option>Softwares</option>
+<option>Gift Cards</option><option>Serviços Digitais</option><option>Outros</option>
+</select>
+<label>Link da imagem (opcional)</label>
+<input id="imagem" type="url" placeholder="https://...">
+<button id="salvar">Salvar produto</button>
+<button class="cancelar" id="limpar">Limpar</button>
+<p id="mensagem"></p>
+</div>
 
-   <div class="indicador">
-    <p>Faturamento registrado</p>
-    <strong id="faturamento">R$ 0,00</strong>
-   </div>
-
-   <div class="indicador">
-    <p>Pedidos pendentes</p>
-    <strong id="pendentes">0</strong>
-   </div>
-
-   <div class="indicador">
-    <p>Em andamento</p>
-    <strong id="emAndamento">0</strong>
-   </div>
-
-   <div class="indicador">
-    <p>Pedidos concluídos</p>
-    <strong id="concluidos">0</strong>
-   </div>
-  </div>
- </div>
-
- <div class="card">
-  <h2>Pedidos recebidos</h2>
-  <button id="atualizarPedidos">Atualizar pedidos</button>
-  <div id="listaPedidos">Carregando pedidos...</div>
- </div>
-
- <div class="card">
-  <h2 id="tituloFormulario">Adicionar produto</h2>
-
-  <label>Nome do produto</label>
-  <input id="nome" placeholder="Nome">
-
-  <label>Descrição</label>
-  <textarea id="descricao" placeholder="Descrição"></textarea>
-
-  <label>Preço normal (R$)</label>
-  <input id="preco" type="number" min="0" step="0.01">
-
-  <label>Desconto (%)</label>
-  <input id="desconto" type="number" min="0" max="99" value="0">
-
-  <label>Categoria</label>
-  <select id="categoria">
-   <option>Ebooks</option>
-   <option>Jogos</option>
-   <option>Softwares</option>
-   <option>Gift Cards</option>
-   <option>Serviços Digitais</option>
-   <option>Outros</option>
-  </select>
-
-  <label>Link da imagem (opcional)</label>
-  <input id="imagem" type="url" placeholder="https://...">
-
-  <button id="salvar">Salvar produto</button>
-  <button class="cancelar" id="limpar">Limpar</button>
-
-  <p id="mensagem"></p>
- </div>
-
- <div class="card">
-  <h2>Produtos cadastrados</h2>
-  <div id="lista"></div>
- </div>
-
+<div class="card">
+<h2>Produtos cadastrados</h2>
+<div id="lista"></div>
+</div>
 </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
-
 <script>
 const $ = id => document.getElementById(id);
 let editando = null;
 
 function dinheiro(valor){
- return Number(valor || 0).toLocaleString("pt-BR",{
-  style:"currency",
-  currency:"BRL"
- });
+return Number(valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 }
 
 function mostrarPainel(sessao){
- $("loginCard").hidden = !!sessao;
- $("painel").hidden = !sessao;
-
- $("usuarioLogado").textContent = sessao
-  ? "Conectado: " + (sessao.user.email || "Administrador")
-  : "";
-
- if(sessao){
-  carregarProdutos();
-  carregarPedidos();
- }
+$("loginCard").hidden=!!sessao;
+$("painel").hidden=!sessao;
+$("usuarioLogado").textContent=sessao?"Conectado: "+(sessao.user.email||"Administrador"):"";
+if(sessao){carregarProdutos();carregarPedidos();}
 }
 
 async function verificarLogin(){
- const {data,error} = await supabaseClient.auth.getSession();
-
- if(error){
-  $("loginMensagem").textContent = error.message;
-  return;
- }
-
- mostrarPainel(data.session);
+const {data,error}=await supabaseClient.auth.getSession();
+if(error){$("loginMensagem").textContent=error.message;return;}
+mostrarPainel(data.session);
 }
 
-$("entrar").onclick = async()=>{
- const email = $("email").value.trim();
- const senha = $("senha").value;
-
- if(!email || !senha){
-  $("loginMensagem").textContent = "Preencha e-mail e senha.";
-  return;
- }
-
- $("loginMensagem").textContent = "Entrando...";
-
- const {data,error} = await supabaseClient.auth.signInWithPassword({
-  email,
-  password:senha
- });
-
- if(error){
-  $("loginMensagem").textContent = "Erro: " + error.message;
-  return;
- }
-
- mostrarPainel(data.session);
+$("entrar").onclick=async()=>{
+const email=$("email").value.trim();
+const senha=$("senha").value;
+if(!email||!senha){$("loginMensagem").textContent="Preencha e-mail e senha.";return;}
+$("loginMensagem").textContent="Entrando...";
+const {data,error}=await supabaseClient.auth.signInWithPassword({email,password:senha});
+if(error){$("loginMensagem").textContent="Erro: "+error.message;return;}
+mostrarPainel(data.session);
 };
 
-$("sair").onclick = async()=>{
- await supabaseClient.auth.signOut();
- mostrarPainel(null);
+$("sair").onclick=async()=>{
+await supabaseClient.auth.signOut();
+mostrarPainel(null);
 };
 
-supabaseClient.auth.onAuthStateChange((_event,session)=>{
- mostrarPainel(session);
-});
+supabaseClient.auth.onAuthStateChange((_event,session)=>mostrarPainel(session));
 
 async function carregarPedidos(){
- $("listaPedidos").textContent = "Carregando pedidos...";
+$("listaPedidos").textContent="Carregando pedidos...";
+const {data,error}=await supabaseClient.from("pedidos").select("*").order("created_at",{ascending:false});
+if(error){$("listaPedidos").textContent="Erro ao carregar pedidos: "+error.message;return;}
 
- const {data,error} = await supabaseClient
-  .from("pedidos")
-  .select("*")
-  .order("created_at",{ascending:false});
+const pedidos=data||[];
+$("totalPedidos").textContent=pedidos.length;
+$("faturamento").textContent=dinheiro(pedidos.filter(p=>p.status==="Concluído").reduce((s,p)=>s+Number(p.total||0),0));
+$("pendentes").textContent=pedidos.filter(p=>p.status==="Pendente").length;
+$("emAndamento").textContent=pedidos.filter(p=>p.status==="Em andamento").length;
+$("concluidos").textContent=pedidos.filter(p=>p.status==="Concluído").length;
+$("listaPedidos").innerHTML="";
 
- if(error){
-  $("listaPedidos").textContent =
-   "Erro ao carregar pedidos: " + error.message;
-  return;
- }
+if(!pedidos.length){
+$("listaPedidos").innerHTML='<p class="vazio">Nenhum pedido recebido.</p>';
+return;
+}
 
- const pedidos = data || [];
+pedidos.forEach(p=>{
+const div=document.createElement("div");
+div.className="pedido";
 
- $("totalPedidos").textContent = pedidos.length;
+function linha(texto,classe){
+const el=document.createElement("p");
+el.textContent=texto;
+if(classe)el.className=classe;
+div.appendChild(el);
+}
 
- const faturamento = pedidos
-  .filter(p=>p.status==="Concluído")
-  .reduce((soma,p)=>soma+Number(p.total||0),0);
+linha("Pedido #"+p.id);
+linha("Cliente: "+p.nome);
+linha("Contato: "+p.contato);
+linha("Produtos: "+formatarItens(p.itens));
+linha("Total: "+dinheiro(p.total));
+linha("Forma de pagamento: "+(p.metodo_pagamento||"Não informado"),"pagamento");
+linha("Data: "+new Date(p.created_at).toLocaleString("pt-BR"));
 
- $("faturamento").textContent = dinheiro(faturamento);
+const label=document.createElement("label");
+label.textContent="Status do pedido:";
+div.appendChild(label);
 
- $("pendentes").textContent =
-  pedidos.filter(p=>p.status==="Pendente").length;
+const status=document.createElement("select");
+["Pendente","Em andamento","Concluído"].forEach(op=>{
+const option=document.createElement("option");
+option.value=op;option.textContent=op;status.appendChild(option);
+});
+status.value=p.status||"Pendente";
+div.appendChild(status);
 
- $("emAndamento").textContent =
-  pedidos.filter(p=>p.status==="Em andamento").length;
-
- $("concluidos").textContent =
-  pedidos.filter(p=>p.status==="Concluído").length;
-
- $("listaPedidos").innerHTML = "";
-
- if(pedidos.length===0){
-  $("listaPedidos").innerHTML =
-   '<p class="vazio">Nenhum pedido recebido.</p>';
-  return;
- }
-
- pedidos.forEach(p=>{
-  const div = document.createElement("div");
-  div.className = "pedido";
-
-  const titulo = document.createElement("h3");
-  titulo.textContent = "Pedido #" + p.id;
-  div.appendChild(titulo);
-
-  const nome = document.createElement("p");
-  nome.textContent = "Cliente: " + p.nome;
-  div.appendChild(nome);
-
-  const contato = document.createElement("p");
-  contato.textContent = "Contato: " + p.contato;
-  div.appendChild(contato);
-
-  const itens = document.createElement("p");
-  itens.textContent = "Produtos: " + formatarItens(p.itens);
-  div.appendChild(itens);
-
-  const total = document.createElement("p");
-  total.textContent = "Total: " + dinheiro(p.total);
-  div.appendChild(total);
-
-  const dataPedido = document.createElement("p");
-  dataPedido.textContent =
-   "Data: " + new Date(p.created_at).toLocaleString("pt-BR");
-  div.appendChild(dataPedido);
-
-  const statusLabel = document.createElement("label");
-  statusLabel.textContent = "Status do pedido:";
-  div.appendChild(statusLabel);
-
-  const status = document.createElement("select");
-
-  ["Pendente","Em andamento","Concluído"].forEach(opcao=>{
-   const option = document.createElement("option");
-   option.value = opcao;
-   option.textContent = opcao;
-   status.appendChild(option);
-  });
-
-  status.value = p.status || "Pendente";
-  div.appendChild(status);
-
-  const salvarStatus = document.createElement("button");
-  salvarStatus.textContent = "Salvar status";
-
-  salvarStatus.onclick = async()=>{
-   salvarStatus.disabled = true;
-   salvarStatus.textContent = "Salvando...";
-
-   const {error} = await supabaseClient
-    .from("pedidos")
-    .update({status:status.value})
-    .eq("id",p.id);
-
-   if(error){
-    alert("Erro ao atualizar: " + error.message);
-   }else{
-    alert("Status atualizado!");
-    await carregarPedidos();
-   }
-
-   salvarStatus.disabled = false;
-   salvarStatus.textContent = "Salvar status";
-  };
-
-  div.appendChild(salvarStatus);
-  $("listaPedidos").appendChild(div);
- });
+const botao=document.createElement("button");
+botao.textContent="Salvar status";
+botao.onclick=async()=>{
+botao.disabled=true;
+botao.textContent="Salvando...";
+const {error}=await supabaseClient.from("pedidos").update({status:status.value}).eq("id",p.id);
+if(error)alert("Erro ao atualizar: "+error.message);
+else{alert("Status atualizado!");await carregarPedidos();}
+botao.disabled=false;
+botao.textContent="Salvar status";
+};
+div.appendChild(botao);
+$("listaPedidos").appendChild(div);
+});
 }
 
 function formatarItens(itens){
- if(!Array.isArray(itens)) return "Informações indisponíveis";
-
- return itens.map(item=>{
-  const nome = item.nome || item.title || "Produto";
-  const quantidade = Number(item.quantidade || item.qtd || 1);
-
-  return nome + " (x" + quantidade + ")";
- }).join(", ");
+if(!Array.isArray(itens))return "Informações indisponíveis";
+return itens.map(item=>(item.nome||item.title||"Produto")+" (x"+Number(item.quantidade||item.qtd||1)+")").join(", ");
 }
 
-$("atualizarPedidos").onclick = carregarPedidos;
+$("atualizarPedidos").onclick=carregarPedidos;
 
 async function carregarProdutos(){
- $("lista").textContent = "Carregando produtos...";
+$("lista").textContent="Carregando produtos...";
+const {data,error}=await supabaseClient.from("produtos").select("*").order("created_at",{ascending:false});
+if(error){$("lista").textContent="Erro ao carregar: "+error.message;return;}
+$("lista").innerHTML="";
+if(!data||!data.length){$("lista").innerHTML='<p class="vazio">Nenhum produto cadastrado.</p>';return;}
 
- const {data,error} = await supabaseClient
-  .from("produtos")
-  .select("*")
-  .order("created_at",{ascending:false});
-
- if(error){
-  $("lista").textContent = "Erro ao carregar: " + error.message;
-  return;
- }
-
- $("lista").innerHTML = "";
-
- if(!data || !data.length){
-  $("lista").innerHTML =
-   '<p class="vazio">Nenhum produto cadastrado.</p>';
-  return;
- }
-
- data.forEach(p=>{
-  const div = document.createElement("div");
-  div.className = "produto";
-
-  if(p.imagem){
-   const img = document.createElement("img");
-   img.src = p.imagem;
-   img.alt = p.nome;
-   div.appendChild(img);
-  }
-
-  const nome = document.createElement("h3");
-  nome.textContent = p.nome;
-  div.appendChild(nome);
-
-  const descricao = document.createElement("p");
-  descricao.textContent = p.descricao || "";
-  div.appendChild(descricao);
-
-  const categoria = document.createElement("p");
-  categoria.textContent = "Categoria: " + (p.categoria || "Outros");
-  div.appendChild(categoria);
-
-  const preco = Number(p.preco) || 0;
-  const desconto = Number(p.desconto) || 0;
-  const valor = document.createElement("p");
-
-  if(desconto>0){
-   valor.textContent =
-    "Preço: " + dinheiro(preco) +
-    " | Com desconto: " + dinheiro(preco*(1-desconto/100));
-
-   valor.className = "oferta";
-  }else{
-   valor.textContent = "Preço: " + dinheiro(preco);
-  }
-
-  div.appendChild(valor);
-
-  const editar = document.createElement("button");
-  editar.textContent = "Editar";
-  editar.onclick = ()=>prepararEdicao(p);
-  div.appendChild(editar);
-
-  const excluir = document.createElement("button");
-  excluir.textContent = "Excluir";
-  excluir.className = "excluir";
-  excluir.onclick = ()=>excluirProduto(p.id);
-  div.appendChild(excluir);
-
-  $("lista").appendChild(div);
- });
+data.forEach(p=>{
+const div=document.createElement("div");div.className="produto";
+if(p.imagem){const img=document.createElement("img");img.src=p.imagem;img.alt=p.nome;div.appendChild(img);}
+const nome=document.createElement("h3");nome.textContent=p.nome;div.appendChild(nome);
+const descricao=document.createElement("p");descricao.textContent=p.descricao||"";div.appendChild(descricao);
+const categoria=document.createElement("p");categoria.textContent="Categoria: "+(p.categoria||"Outros");div.appendChild(categoria);
+const preco=Number(p.preco)||0,desconto=Number(p.desconto)||0;
+const valor=document.createElement("p");
+valor.textContent=desconto>0?"Preço: "+dinheiro(preco)+" | Com desconto: "+dinheiro(preco*(1-desconto/100)):"Preço: "+dinheiro(preco);
+if(desconto>0)valor.className="oferta";
+div.appendChild(valor);
+const editar=document.createElement("button");editar.textContent="Editar";editar.onclick=()=>prepararEdicao(p);div.appendChild(editar);
+const excluir=document.createElement("button");excluir.textContent="Excluir";excluir.className="excluir";excluir.onclick=()=>excluirProduto(p.id);div.appendChild(excluir);
+$("lista").appendChild(div);
+});
 }
 
 async function salvarProduto(){
- const nome = $("nome").value.trim();
- const descricao = $("descricao").value.trim();
- const preco = Number($("preco").value);
- const desconto = Number($("desconto").value);
- const categoria = $("categoria").value;
- const imagem = $("imagem").value.trim();
-
- if(!nome || !descricao || $("preco").value==="" ||
-    !Number.isFinite(preco) || preco<0){
-  $("mensagem").textContent =
-   "Preencha nome, descrição e preço corretamente.";
-  return;
- }
-
- if(!Number.isFinite(desconto) || desconto<0 || desconto>99){
-  $("mensagem").textContent =
-   "Desconto deve ser entre 0 e 99.";
-  return;
- }
-
- const produto = {
-  nome,
-  descricao,
-  preco,
-  desconto,
-  categoria,
-  imagem,
-  ativo:true
- };
-
- $("mensagem").textContent = "Salvando...";
- $("salvar").disabled = true;
-
- let resultado;
-
- if(editando!==null){
-  resultado = await supabaseClient
-   .from("produtos")
-   .update(produto)
-   .eq("id",editando);
- }else{
-  resultado = await supabaseClient
-   .from("produtos")
-   .insert(produto);
- }
-
- $("salvar").disabled = false;
-
- if(resultado.error){
-  $("mensagem").textContent = "Erro: " + resultado.error.message;
-  return;
- }
-
- $("mensagem").textContent = "Produto salvo com sucesso!";
-
- limparFormulario();
- await carregarProdutos();
+const nome=$("nome").value.trim(),descricao=$("descricao").value.trim();
+const preco=Number($("preco").value),desconto=Number($("desconto").value);
+const categoria=$("categoria").value,imagem=$("imagem").value.trim();
+if(!nome||!descricao||$("preco").value===""||!Number.isFinite(preco)||preco<0){
+$("mensagem").textContent="Preencha nome, descrição e preço corretamente.";return;
+}
+if(!Number.isFinite(desconto)||desconto<0||desconto>99){
+$("mensagem").textContent="Desconto deve ser entre 0 e 99.";return;
+}
+const produto={nome,descricao,preco,desconto,categoria,imagem,ativo:true};
+$("mensagem").textContent="Salvando...";$("salvar").disabled=true;
+let resultado;
+if(editando!==null)resultado=await supabaseClient.from("produtos").update(produto).eq("id",editando);
+else resultado=await supabaseClient.from("produtos").insert(produto);
+$("salvar").disabled=false;
+if(resultado.error){$("mensagem").textContent="Erro: "+resultado.error.message;return;}
+$("mensagem").textContent="Produto salvo com sucesso!";
+limparFormulario();await carregarProdutos();
 }
 
 function prepararEdicao(p){
- editando = p.id;
-
- $("nome").value = p.nome || "";
- $("descricao").value = p.descricao || "";
- $("preco").value = p.preco ?? "";
- $("desconto").value = p.desconto ?? 0;
- $("categoria").value = p.categoria || "Outros";
- $("imagem").value = p.imagem || "";
-
- $("tituloFormulario").textContent = "Editar produto";
-
- window.scrollTo({top:0,behavior:"smooth"});
+editando=p.id;
+$("nome").value=p.nome||"";
+$("descricao").value=p.descricao||"";
+$("preco").value=p.preco??"";
+$("desconto").value=p.desconto??0;
+$("categoria").value=p.categoria||"Outros";
+$("imagem").value=p.imagem||"";
+$("tituloFormulario").textContent="Editar produto";
+window.scrollTo({top:0,behavior:"smooth"});
 }
 
 async function excluirProduto(id){
- if(!confirm("Deseja excluir este produto?")) return;
-
- const {error} = await supabaseClient
-  .from("produtos")
-  .delete()
-  .eq("id",id);
-
- if(error){
-  alert("Erro ao excluir: " + error.message);
-  return;
- }
-
- alert("Produto excluído!");
- await carregarProdutos();
+if(!confirm("Deseja excluir este produto?"))return;
+const {error}=await supabaseClient.from("produtos").delete().eq("id",id);
+if(error){alert("Erro ao excluir: "+error.message);return;}
+alert("Produto excluído!");await carregarProdutos();
 }
 
 function limparFormulario(){
- editando = null;
-
- $("nome").value = "";
- $("descricao").value = "";
- $("preco").value = "";
- $("desconto").value = 0;
- $("categoria").value = "Ebooks";
- $("imagem").value = "";
-
- $("tituloFormulario").textContent = "Adicionar produto";
+editando=null;
+$("nome").value="";$("descricao").value="";$("preco").value="";
+$("desconto").value=0;$("categoria").value="Ebooks";$("imagem").value="";
+$("tituloFormulario").textContent="Adicionar produto";
 }
 
-$("salvar").onclick = salvarProduto;
-$("limpar").onclick = limparFormulario;
-
+$("salvar").onclick=salvarProduto;
+$("limpar").onclick=limparFormulario;
 verificarLogin();
 </script>
 </body>
