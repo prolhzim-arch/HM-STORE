@@ -4,132 +4,101 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Produto - HM STORE</title>
+<title>Produto | HM STORE</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:20px;background:#080d20;color:white;font-family:Arial,sans-serif}
-.container{max-width:850px;margin:40px auto;background:#111a35;border:1px solid #263d69;border-radius:18px;padding:25px}
-h1{color:#00bfff}
-.imagem{width:100%;max-height:350px;object-fit:contain;margin:15px 0}
-.categoria{color:#aaa}
-.oferta{display:inline-block;background:#e53935;color:white;padding:8px 13px;border-radius:8px;font-weight:bold}
-.preco-antigo{color:#aaa;text-decoration:line-through;font-size:18px}
-.preco-atual{color:#35e6a0;font-size:30px;font-weight:bold}
-.preco-normal{color:#00bfff;font-size:30px;font-weight:bold}
-button{padding:14px 20px;border:0;border-radius:9px;margin:7px 5px 7px 0;background:#087cff;color:white;font-weight:bold;cursor:pointer}
-.voltar{background:#555}
+.container{max-width:700px;margin:30px auto;background:#111a35;padding:25px;border-radius:15px}
+img{width:100%;max-height:350px;object-fit:contain;border-radius:12px}
+h1{color:#a78bfa}
+.preco{font-size:26px;font-weight:bold;color:#4ade80}
+button,.voltar{display:inline-block;padding:13px 20px;margin-top:12px;border:none;border-radius:8px;background:#7c3cff;color:white;text-decoration:none;cursor:pointer;font-size:16px}
 </style>
 </head>
 <body>
-
-<div class="container" id="produto">
-Carregando produto...
+<div class="container" id="detalhes">
+<p>Carregando produto...</p>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
 <script>
-const parametros = new URLSearchParams(window.location.search);
-const id = parametros.get("id");
+async function carregarProduto(){
+const detalhes=document.getElementById("detalhes");
+const id=new URLSearchParams(window.location.search).get("id");
 
-const produtos = JSON.parse(localStorage.getItem("hmProdutos") || "[]");
-const produto = produtos.find(p => String(p.id) === String(id));
-const area = document.getElementById("produto");
-
-function formatarPreco(valor){
- return Number(valor).toFixed(2).replace(".",",");
+if(!id){
+detalhes.innerHTML="<h2>Produto não encontrado.</h2>";
+return;
 }
 
-function adicionarAoCarrinho(){
- let carrinho = JSON.parse(localStorage.getItem("hmCarrinho") || "[]");
+try{
+const {data,error}=await supabaseClient
+.from("produtos")
+.select("*")
+.eq("id",id)
+.eq("ativo",true)
+.single();
 
- carrinho.push({
-  id: produto.id,
-  nome: produto.nome,
-  descricao: produto.descricao,
-  categoria: produto.categoria,
-  imagem: produto.imagem || "",
-  preco: Number(produto.preco),
-  desconto: Math.min(99,Math.max(0,Number(produto.desconto)||0))
- });
+if(error)throw error;
 
- localStorage.setItem("hmCarrinho",JSON.stringify(carrinho));
+const preco=Number(data.preco)||0;
+const desconto=Math.min(99,Math.max(0,Number(data.desconto)||0));
+const precoFinal=preco*(1-desconto/100);
 
- alert("Produto adicionado ao carrinho!");
+detalhes.innerHTML="";
 
+if(data.imagem){
+const imagem=document.createElement("img");
+imagem.src=data.imagem;
+imagem.alt=data.nome||"Produto";
+detalhes.appendChild(imagem);
 }
 
-if(!produto){
- area.innerHTML = "<h1>Produto não encontrado</h1><p>Volte à loja e escolha outro produto.</p>";
-}else{
+const titulo=document.createElement("h1");
+titulo.textContent=data.nome||"";
+detalhes.appendChild(titulo);
 
- const preco = Number(produto.preco)||0;
- const desconto = Math.min(99,Math.max(0,Number(produto.desconto)||0));
- const precoFinal = preco*(1-desconto/100);
+const descricao=document.createElement("p");
+descricao.textContent=data.descricao||"";
+detalhes.appendChild(descricao);
 
- area.innerHTML="";
+const categoria=document.createElement("p");
+categoria.textContent="Categoria: "+(data.categoria||"");
+detalhes.appendChild(categoria);
 
- const categoria=document.createElement("p");
- categoria.className="categoria";
- categoria.textContent=produto.categoria;
- area.appendChild(categoria);
-
- const titulo=document.createElement("h1");
- titulo.textContent=produto.nome;
- area.appendChild(titulo);
-
- if(produto.imagem){
-  const img=document.createElement("img");
-  img.src=produto.imagem;
-  img.alt=produto.nome;
-  img.className="imagem";
-  area.appendChild(img);
- }
-
- const descricao=document.createElement("p");
- descricao.textContent=produto.descricao;
- area.appendChild(descricao);
-
- if(desconto>0){
-  const etiqueta=document.createElement("p");
-  etiqueta.innerHTML='<span class="oferta">🔥 OFERTA — '+desconto+'% OFF</span>';
-  area.appendChild(etiqueta);
-
-  const antigo=document.createElement("p");
-  antigo.className="preco-antigo";
-  antigo.textContent="De: R$ "+formatarPreco(preco);
-  area.appendChild(antigo);
-
-  const atual=document.createElement("p");
-  atual.className="preco-atual";
-  atual.textContent="Por: R$ "+formatarPreco(precoFinal);
-  area.appendChild(atual);
- }else{
-  const normal=document.createElement("p");
-  normal.className="preco-normal";
-  normal.textContent="R$ "+formatarPreco(preco);
-  area.appendChild(normal);
- }
-
- const adicionar=document.createElement("button");
- adicionar.textContent="Adicionar ao carrinho";
- adicionar.onclick=adicionarAoCarrinho;
- area.appendChild(adicionar);
-
- const comprar=document.createElement("button");
- comprar.textContent="Comprar agora";
- comprar.onclick=function(){
-  alert("Em breve você poderá finalizar sua compra!");
- };
- area.appendChild(comprar);
-
- const voltar=document.createElement("button");
- voltar.textContent="Voltar à loja";
- voltar.className="voltar";
- voltar.onclick=function(){
-  window.location.href="index.html";
- };
- area.appendChild(voltar);
+if(desconto>0){
+const oferta=document.createElement("p");
+oferta.textContent=desconto+"% de desconto";
+detalhes.appendChild(oferta);
 }
+
+const valor=document.createElement("p");
+valor.className="preco";
+valor.textContent="R$ "+precoFinal.toFixed(2).replace(".",",");
+detalhes.appendChild(valor);
+
+const comprar=document.createElement("button");
+comprar.textContent="Comprar agora";
+comprar.onclick=()=>{
+alert("A etapa de pagamento ainda será configurada.");
+};
+detalhes.appendChild(comprar);
+
+const voltar=document.createElement("a");
+voltar.href="index.html";
+voltar.className="voltar";
+voltar.textContent="Voltar à loja";
+detalhes.appendChild(voltar);
+
+}catch(erro){
+console.error(erro);
+detalhes.innerHTML="<h2>Não foi possível carregar este produto.</h2><a class='voltar' href='index.html'>Voltar à loja</a>";
+}
+}
+
+document.addEventListener("DOMContentLoaded",carregarProduto);
 </script>
-
 </body>
 </html>
