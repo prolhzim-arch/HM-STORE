@@ -47,7 +47,13 @@ img{max-width:120px;max-height:120px;object-fit:contain;display:block;margin:10p
 
 <div class="card">
 <h2>Pedidos recebidos</h2>
-<button id="atualizarPedidos">Atualizar pedidos</button>
+<button id="atualizarPedidos">Atualizar pedidos</button><div class="card">
+ <h2>Resumo da loja</h2>
+ <p>Total de pedidos: <strong id="totalPedidos">0</strong></p>
+ <p>Faturamento registrado: <strong id="faturamento">R$ 0,00</strong></p>
+ <p>Pedidos pendentes: <strong id="pendentes">0</strong></p>
+ <p>Pedidos concluídos: <strong id="concluidos">0</strong></p>
+</div>
 <div id="listaPedidos">Carregando pedidos...</div>
 </div>
 
@@ -144,7 +150,22 @@ async function carregarPedidos(){
   $("listaPedidos").textContent="Erro ao carregar pedidos: "+error.message;
   return;
  }
+const pedidos = data || [];
 
+$("totalPedidos").textContent = pedidos.length;
+
+const faturamento = pedidos
+ .filter(p => p.status === "Concluído")
+ .reduce((soma, p) => soma + Number(p.total || 0), 0);
+
+$("faturamento").textContent =
+ "R$ " + faturamento.toFixed(2).replace(".", ",");
+
+$("pendentes").textContent =
+ pedidos.filter(p => p.status === "Pendente").length;
+
+$("concluidos").textContent =
+ pedidos.filter(p => p.status === "Concluído").length;
  $("listaPedidos").innerHTML="";
 
  if(!data||data.length===0){
