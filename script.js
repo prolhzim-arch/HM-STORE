@@ -1,73 +1,90 @@
 
 let carrinho = JSON.parse(localStorage.getItem("hmCarrinho") || "[]");
+let produtosDisponiveis = [];
 
-function carregarProdutos() {
-    const produtos = JSON.parse(localStorage.getItem("hmProdutos") || "[]");
+async function carregarProdutos() {
     const lista = document.getElementById("listaProdutos");
 
     if (!lista) return;
-    lista.innerHTML = "";
 
-    if (produtos.length === 0) {
-        lista.innerHTML = "<p>Nenhum produto disponível no momento.</p>";
-        atualizarCarrinho();
-        return;
+    lista.innerHTML = "<p>Carregando produtos...</p>";
+
+    try {
+        const { data: produtos, error } = await supabaseClient
+            .from("produtos")
+            .select("*")
+            .eq("ativo", true)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        produtosDisponiveis = produtos || [];
+        lista.innerHTML = "";
+
+        if (produtosDisponiveis.length === 0) {
+            lista.innerHTML = "<p>Nenhum produto disponível no momento.</p>";
+            return;
+        }
+
+        produtosDisponiveis.forEach(produto => {
+            const preco = Number(produto.preco) || 0;
+            const desconto = Math.min(99, Math.max(0, Number(produto.desconto) || 0));
+            const precoFinal = preco * (1 - desconto / 100);
+
+            const card = document.createElement("div");
+            card.className = "product-card";
+
+            if (produto.imagem) {
+                const imagem = document.createElement("img");
+                imagem.src = produto.imagem;
+                imagem.alt = produto.nome || "Produto";
+                card.appendChild(imagem);
+            }
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = produto.nome || "";
+            card.appendChild(titulo);
+
+            const descricao = document.createElement("p");
+            descricao.textContent = produto.descricao || "";
+            card.appendChild(descricao);
+
+            const categoria = document.createElement("p");
+            categoria.textContent = produto.categoria || "";
+            card.appendChild(categoria);
+
+            if (desconto > 0) {
+                const oferta = document.createElement("strong");
+                oferta.textContent = "🔥 OFERTA " + desconto + "% OFF";
+                oferta.style.color = "#ff5252";
+                card.appendChild(oferta);
+
+                const antigo = document.createElement("p");
+                antigo.innerHTML = "<del>R$ " + preco.toFixed(2).replace(".", ",") + "</del>";
+                card.appendChild(antigo);
+            }
+
+            const valor = document.createElement("h3");
+            valor.textContent = "R$ " + precoFinal.toFixed(2).replace(".", ",");
+            card.appendChild(valor);
+
+            const detalhes = document.createElement("button");
+            detalhes.textContent = "Ver detalhes";
+            detalhes.onclick = () => verDetalhes(produto.id);
+            card.appendChild(detalhes);
+
+            const adicionar = document.createElement("button");
+            adicionar.textContent = "Adicionar ao carrinho";
+            adicionar.onclick = () => adicionarCarrinho(produto.id);
+            card.appendChild(adicionar);
+
+            lista.appendChild(card);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar produtos:", erro);
+        lista.innerHTML = "<p>Não foi possível carregar os produtos. Tente novamente.</p>";
     }
-
-    produtos.forEach(produto => {
-        const preco = Number(produto.preco) || 0;
-        const desconto = Math.min(99, Math.max(0, Number(produto.desconto) || 0));
-        const precoFinal = preco * (1 - desconto / 100);
-
-        const card = document.createElement("div");
-        card.className = "product-card";
-
-        if (produto.imagem) {
-            const imagem = document.createElement("img");
-            imagem.src = produto.imagem;
-            imagem.alt = produto.nome;
-            card.appendChild(imagem);
-        }
-
-        const titulo = document.createElement("h3");
-        titulo.textContent = produto.nome;
-        card.appendChild(titulo);
-
-        const descricao = document.createElement("p");
-        descricao.textContent = produto.descricao;
-        card.appendChild(descricao);
-
-        const categoria = document.createElement("p");
-        categoria.textContent = produto.categoria;
-        card.appendChild(categoria);
-
-        if (desconto > 0) {
-            const oferta = document.createElement("strong");
-            oferta.textContent = "🔥 OFERTA " + desconto + "% OFF";
-            oferta.style.color = "#ff5252";
-            card.appendChild(oferta);
-
-            const antigo = document.createElement("p");
-            antigo.innerHTML = "<del>R$ " + preco.toFixed(2).replace(".", ",") + "</del>";
-            card.appendChild(antigo);
-        }
-
-        const valor = document.createElement("h3");
-        valor.textContent = "R$ " + precoFinal.toFixed(2).replace(".", ",");
-        card.appendChild(valor);
-
-        const detalhes = document.createElement("button");
-        detalhes.textContent = "Ver detalhes";
-        detalhes.onclick = () => verDetalhes(produto.id);
-        card.appendChild(detalhes);
-
-        const adicionar = document.createElement("button");
-        adicionar.textContent = "Adicionar ao carrinho";
-        adicionar.onclick = () => adicionarCarrinho(produto.id);
-        card.appendChild(adicionar);
-
-        lista.appendChild(card);
-    });
 
     atualizarCarrinho();
 }
@@ -77,8 +94,7 @@ function salvarCarrinho() {
 }
 
 function adicionarCarrinho(id) {
-    const produtos = JSON.parse(localStorage.getItem("hmProdutos") || "[]");
-    const produto = produtos.find(p => String(p.id) === String(id));
+    const produto = produtosDisponiveis.find(p => String(p.id) === String(id));
 
     if (!produto) return;
 
@@ -109,7 +125,7 @@ function atualizarCarrinho() {
         linha.style.margin = "12px 0";
 
         const nome = document.createElement("span");
-        nome.textContent = produto.nome + " — R$ " +
+        nome.textContent = (produto.nome || "Produto") + " — R$ " +
             precoFinal.toFixed(2).replace(".", ",");
         linha.appendChild(nome);
 
@@ -180,6 +196,6 @@ function verDetalhes(id) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    carregarProdutos();
     atualizarCarrinho();
+    carregarProdutos();
 });
