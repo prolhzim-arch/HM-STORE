@@ -59,6 +59,7 @@ async function carregarProdutos() {
             if (desconto > 0) {
                 const oferta = document.createElement("strong");
                 oferta.textContent = "🔥 OFERTA " + desconto + "% OFF";
+                oferta.style.color = "#ff5252";
                 card.appendChild(oferta);
             }
 
@@ -66,6 +67,15 @@ async function carregarProdutos() {
             valor.textContent = "R$ " + precoFinal.toFixed(2).replace(".", ",");
             card.appendChild(valor);
 
+            // BOTÃO VER DETALHES
+            const detalhes = document.createElement("button");
+            detalhes.textContent = "Ver detalhes";
+            detalhes.onclick = () => {
+                window.location.href = "produto.html?id=" + encodeURIComponent(produto.id);
+            };
+            card.appendChild(detalhes);
+
+            // BOTÃO ADICIONAR AO CARRINHO
             const adicionar = document.createElement("button");
             adicionar.textContent = "Adicionar ao carrinho";
             adicionar.onclick = () => adicionarCarrinho(produto.id);
@@ -86,6 +96,7 @@ function salvarCarrinho() {
 
 function adicionarCarrinho(id) {
     const produto = produtosDisponiveis.find(p => String(p.id) === String(id));
+
     if (!produto) return;
 
     carrinho.push(produto);
@@ -108,6 +119,7 @@ function atualizarCarrinho() {
         const preco = Number(produto.preco) || 0;
         const desconto = Math.min(99, Math.max(0, Number(produto.desconto) || 0));
         const precoFinal = preco * (1 - desconto / 100);
+
         soma += precoFinal;
 
         const linha = document.createElement("div");
@@ -128,7 +140,9 @@ function atualizarCarrinho() {
 
     total.textContent = "Total: R$ " + soma.toFixed(2).replace(".", ",");
 
-    if (quantidade) quantidade.textContent = carrinho.length;
+    if (quantidade) {
+        quantidade.textContent = carrinho.length;
+    }
 }
 
 function removerCarrinho(indice) {
