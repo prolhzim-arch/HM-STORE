@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -17,11 +17,7 @@ body{
  font-family:Arial,sans-serif
 }
 
-.container{
- max-width:850px;
- margin:30px auto
-}
-
+.container{max-width:850px;margin:30px auto}
 h1{color:#00bfff}
 
 .card{
@@ -60,56 +56,15 @@ button{
  margin:5px
 }
 
-button:disabled{opacity:.6;cursor:wait}
-
+button:disabled{opacity:.6;cursor:not-allowed}
 .remover{background:#dc3545}
-.total{
- color:#35e6a0;
- font-size:27px;
- font-weight:bold
-}
+.total{color:#35e6a0;font-size:27px;font-weight:bold}
 .voltar{background:#555}
-#mensagem{color:#35e6a0}
-
-.pagamento{
- display:flex;
- gap:12px;
- flex-wrap:wrap
-}
-
-.opcao{
- flex:1;
- min-width:180px;
- padding:18px;
- background:#080d20;
- border:2px solid #36517c;
- border-radius:12px;
- cursor:pointer;
- text-align:center
-}
-
-.opcao.selecionado{
- border-color:#00bfff;
- background:#10264b;
- box-shadow:0 0 12px #087cff55
-}
-
-.opcao strong{
- display:block;
- font-size:18px;
- margin-bottom:8px
-}
-
-.aviso{
- color:#ffd166;
- font-size:13px;
- line-height:1.5;
- margin-top:15px
-}
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>HM STORE — Finalizar compra</h1>
@@ -128,74 +83,38 @@ button:disabled{opacity:.6;cursor:wait}
 
 <label>E-mail ou contato</label>
 <input id="contato" placeholder="Digite seu e-mail ou contato">
-</div>
 
-<div class="card">
-<h2>Forma de pagamento</h2>
-
-<div class="pagamento">
-
-<div class="opcao selecionado" id="opcaoPix"
-onclick="selecionarPagamento('Pix')">
-<strong>⚡ Pix</strong>
-<small>Pagamento via Pix</small>
-</div>
-
-<div class="opcao" id="opcaoCartao"
-onclick="selecionarPagamento('Cartão de crédito')">
-<strong>💳 Cartão</strong>
-<small>Cartão de crédito</small>
-</div>
-
-</div>
-
-<p id="avisoPagamento" class="aviso">
-Forma selecionada: Pix. O pagamento ainda não está integrado.
-</p>
-</div>
-
-<div class="card">
-<button id="botaoFinalizar" type="button" onclick="finalizar()">
-Registrar pedido
+<button id="btnFinalizar" onclick="finalizar()">
+Continuar com pedido
 </button>
 
-<button class="voltar" type="button"
-onclick="window.location.href='index.html'">
+<button class="voltar" onclick="window.location.href='index.html'">
 Voltar à loja
 </button>
 
 <p id="mensagem"></p>
 </div>
-
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
-
 <script>
+
+// CONFIGURAÇÃO SUPABASE
+const SUPABASE_URL =
+"https://txyylufhvhnfclqigkdz.supabase.co";
+
+// COLOQUE AQUI SUA CHAVE PUBLISHABLE DO SUPABASE
+const SUPABASE_KEY = "COLE_SUA_CHAVE_PUBLICAVEL_AQUI";
+
+// Função de pagamento
+const FUNCAO_PAGAMENTO =
+SUPABASE_URL + "/functions/v1/criar-pagamento-teste";
+
 let carrinho = JSON.parse(
  localStorage.getItem("hmCarrinho") || "[]"
 );
 
-let pagamentoSelecionado = "Pix";
-
 function moeda(valor){
  return Number(valor).toFixed(2).replace(".",",");
-}
-
-function selecionarPagamento(tipo){
-
- pagamentoSelecionado = tipo;
-
- document.getElementById("opcaoPix")
- .classList.toggle("selecionado",tipo==="Pix");
-
- document.getElementById("opcaoCartao")
- .classList.toggle("selecionado",tipo==="Cartão de crédito");
-
- document.getElementById("avisoPagamento").textContent =
- "Forma selecionada: "+tipo+
- ". O pagamento ainda não está integrado.";
 }
 
 function calcular(){
@@ -207,7 +126,8 @@ function calcular(){
 
  if(carrinho.length === 0){
   lista.innerHTML = "<p>Seu carrinho está vazio.</p>";
-  document.getElementById("total").textContent = "Total: R$ 0,00";
+  document.getElementById("total").textContent =
+   "Total: R$ 0,00";
   return;
  }
 
@@ -238,7 +158,6 @@ function calcular(){
   const remover = document.createElement("button");
   remover.textContent = "Remover";
   remover.className = "remover";
-  remover.type = "button";
   remover.onclick = ()=>removerProduto(i);
 
   div.appendChild(remover);
@@ -246,7 +165,7 @@ function calcular(){
  });
 
  document.getElementById("total").textContent =
- "Total: R$ " + moeda(total);
+  "Total: R$ " + moeda(total);
 }
 
 function removerProduto(i){
@@ -266,7 +185,7 @@ async function finalizar(){
  const nome = document.getElementById("nome").value.trim();
  const contato = document.getElementById("contato").value.trim();
  const mensagem = document.getElementById("mensagem");
- const botao = document.getElementById("botaoFinalizar");
+ const botao = document.getElementById("btnFinalizar");
 
  if(carrinho.length === 0){
   alert("Seu carrinho está vazio!");
@@ -278,12 +197,10 @@ async function finalizar(){
   return;
  }
 
- if(typeof supabaseClient === "undefined"){
-  mensagem.textContent = "Erro ao conectar com o banco de dados.";
+ if(SUPABASE_KEY === "COLE_SUA_CHAVE_PUBLICAVEL_AQUI"){
+  alert("Configure a chave pública do Supabase primeiro.");
   return;
  }
-
- let total = 0;
 
  const itens = carrinho.map(p=>{
 
@@ -291,53 +208,67 @@ async function finalizar(){
   const desconto = Math.min(99,Math.max(0,Number(p.desconto)||0));
   const valor = preco * (1-desconto/100);
 
-  total += valor;
-
   return {
-   nome:p.nome,
-   quantidade:1,
-   preco:Number(valor.toFixed(2))
+   id: p.id || "produto",
+   nome: p.nome || "Produto HM STORE",
+   preco: Number(valor.toFixed(2))
   };
  });
 
  botao.disabled = true;
- botao.textContent = "Enviando pedido...";
- mensagem.textContent = "Registrando pedido...";
+ botao.textContent = "Criando pagamento...";
+ mensagem.textContent = "Aguarde, estamos preparando seu pagamento.";
 
  try{
 
-  const {error} = await supabaseClient
-   .from("pedidos")
-   .insert([{
-    nome:nome,
-    contato:contato,
-    itens:itens,
-    total:Number(total.toFixed(2)),
-    status:"Pendente",
-    metodo_pagamento:pagamentoSelecionado
-   }]);
+  const resposta = await fetch(FUNCAO_PAGAMENTO,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":SUPABASE_KEY,
+    "Authorization":"Bearer "+SUPABASE_KEY
+   },
+   body:JSON.stringify({itens})
+  });
 
-  if(error) throw error;
+  const dados = await resposta.json();
 
-  localStorage.removeItem("hmCarrinho");
+  if(!resposta.ok){
+   throw new Error(dados.error || "Não foi possível criar o pagamento.");
+  }
 
-  window.location.href = "./confimacao.html";
+  if(!dados.link){
+   throw new Error("O Mercado Pago não retornou o link de pagamento.");
+  }
+
+  const pedidos = JSON.parse(
+   localStorage.getItem("hmPedidos") || "[]"
+  );
+
+  pedidos.push({
+   nome:nome,
+   contato:contato,
+   itens:itens,
+   status:"Aguardando pagamento",
+   pagamentoId:dados.id,
+   data:new Date().toLocaleString("pt-BR")
+  });
+
+  localStorage.setItem("hmPedidos",JSON.stringify(pedidos));
+
+  window.location.href = dados.link;
 
  }catch(erro){
 
-  console.error("Erro:",erro);
-
-  mensagem.textContent =
-   "Não foi possível registrar o pedido. Verifique a configuração do banco.";
-
+  console.error(erro);
+  mensagem.textContent = erro.message || "Erro ao conectar com o pagamento.";
   botao.disabled = false;
-  botao.textContent = "Registrar pedido";
+  botao.textContent = "Tentar novamente";
  }
 }
 
 calcular();
-</script>
 
+</script>
 </body>
 </html>
-```
