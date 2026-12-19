@@ -98,14 +98,12 @@ Voltar à loja
 
 <script>
 
-// CONFIGURAÇÃO SUPABASE
 const SUPABASE_URL =
 "https://txyylufhvhnfclqigkdz.supabase.co";
 
-// COLOQUE AQUI SUA CHAVE PUBLISHABLE DO SUPABASE
-const SUPABASE_KEY = "COLE_SUA_CHAVE_PUBLICAVEL_AQUI";
+const SUPABASE_KEY =
+"sb_publishable_x9GvBytiJNWkbmpYZzXosw_7W0kjC4t";
 
-// Função de pagamento
 const FUNCAO_PAGAMENTO =
 SUPABASE_URL + "/functions/v1/criar-pagamento-teste";
 
@@ -194,11 +192,6 @@ async function finalizar(){
 
  if(!nome || !contato){
   alert("Preencha seu nome e contato.");
-  return;
- }
-
- if(SUPABASE_KEY === "COLE_SUA_CHAVE_PUBLICAVEL_AQUI"){
-  alert("Configure a chave pública do Supabase primeiro.");
   return;
  }
 
